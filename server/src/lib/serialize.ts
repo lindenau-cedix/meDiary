@@ -43,6 +43,10 @@ export function serializeIntake(r: IntakeRow) {
     amount: r.amount,
     notes: r.notes,
     createdAt: r.created_at,
+    /** Herkunftsmarker (z. B. `auto:2026-12-22:morning`). */
+    sourceEventId: r.source_event_id,
+    /** true = automatisch aus dem Plan erzeugt (lib/plan_auto.ts). */
+    autoPlan: !!r.source_event_id && r.source_event_id.startsWith('auto:'),
   };
 }
 
@@ -53,12 +57,14 @@ export function serializePlanItem(r: PlanItemRow) {
     substanceName: r.substance_name,
     strength: r.strength,
     morning: r.morning,
+    morning2: r.morning2,
     noon: r.noon,
     evening: r.evening,
     night: r.night,
     unit: r.unit,
     reason: r.reason,
     notes: r.notes,
+    hidden: !!r.hidden,
     sortOrder: r.sort_order,
   };
 }

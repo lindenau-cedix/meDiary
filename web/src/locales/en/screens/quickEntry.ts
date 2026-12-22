@@ -48,6 +48,7 @@ export const quickEntry = {
 
   // ── plan-batch tiles (collective entries) ──
   'quickEntry.planBatch.morning': 'Morning meds',
+  'quickEntry.planBatch.morning2': 'Second morning meds',
   'quickEntry.planBatch.noon': 'Midday meds',
   'quickEntry.planBatch.evening': 'Evening meds',
   'quickEntry.planBatch.night': 'Night meds',

@@ -106,7 +106,7 @@ const DREAM_LABELS: Record<DreamLang, {
     recentReportDay: (label: string, date: string, source: string) => string;
     closing: (label: string) => string;
   };
-  slots: { morning: string; noon: string; evening: string; night: string };
+  slots: { morning: string; morning2: string; noon: string; evening: string; night: string };
   noFixedDose: string;
 }> = {
   de: {
@@ -162,7 +162,7 @@ const DREAM_LABELS: Record<DreamLang, {
       closing: (label) =>
         `Erstelle nun die Auswertung für **${label}** gemäß deinen Vorgaben (Rolle, Epistemik, Anti-Wiederholung, Ausgabeformat).`,
     },
-    slots: { morning: 'morgens', noon: 'mittags', evening: 'abends', night: 'nachts' },
+    slots: { morning: 'morgens', morning2: 'morgens 2', noon: 'mittags', evening: 'abends', night: 'nachts' },
     noFixedDose: '— keine feste Tagesdosis',
   },
   en: {
@@ -218,7 +218,7 @@ const DREAM_LABELS: Record<DreamLang, {
       closing: (label) =>
         `Now produce the evaluation for **${label}** per your instructions (role, epistemology, anti-repetition, output format).`,
     },
-    slots: { morning: 'morning', noon: 'noon', evening: 'evening', night: 'night' },
+    slots: { morning: 'morning', morning2: 'second morning', noon: 'noon', evening: 'evening', night: 'night' },
     noFixedDose: '— no fixed daily dose',
   },
 };
@@ -228,6 +228,7 @@ function planSlotsLang(item: PlanItemRow, lang: DreamLang): string {
   const slots = DREAM_LABELS[lang].slots;
   const parts: string[] = [];
   if (item.morning) parts.push(`${slots.morning} ${item.morning}`);
+  if (item.morning2) parts.push(`${slots.morning2} ${item.morning2}`);
   if (item.noon) parts.push(`${slots.noon} ${item.noon}`);
   if (item.evening) parts.push(`${slots.evening} ${item.evening}`);
   if (item.night) parts.push(`${slots.night} ${item.night}`);
@@ -346,7 +347,9 @@ export function gatherDreamContext(date: string, lang: 'de' | 'en' = 'de'): Drea
 
   // ── Medication plan (effective for target day) ──
   const version = planVersionAt(date);
-  const planItems = version ? planItemsFor(version.id) : [];
+  // Hidden plan items are excluded — they neither apply nor should they
+  // appear as the day's target in the evaluation context.
+  const planItems = version ? planItemsFor(version.id).filter((it) => !it.hidden) : [];
   lines.push(L.sections.planCurrent);
   if (planItems.length === 0) {
     lines.push(L.sections.planEmpty);
@@ -370,7 +373,7 @@ export function gatherDreamContext(date: string, lang: 'de' | 'en' = 'de'): Drea
   const planKeys = new Set(planItems.map((p) => nameKey(p.substance_name)));
 
   lines.push(L.sections.plannedDoses);
-  const plannedDosed = planItems.filter((p) => p.morning || p.noon || p.evening || p.night);
+  const plannedDosed = planItems.filter((p) => p.morning || p.morning2 || p.noon || p.evening || p.night);
   if (plannedDosed.length === 0) {
     lines.push(L.sections.noPlannedDoses);
   } else {

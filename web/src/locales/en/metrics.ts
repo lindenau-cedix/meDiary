@@ -44,6 +44,8 @@ export const metrics = {
   // ── plan dayparts ──
   'daypart.morning': 'Morning',
   'daypart.morning.short': 'M',
+  'daypart.morning2': 'Second morning',
+  'daypart.morning2.short': 'M2',
   'daypart.noon': 'Midday',
   'daypart.noon.short': 'Mi',
   'daypart.evening': 'Evening',

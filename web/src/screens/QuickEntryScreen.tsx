@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
-import { Settings2, SquareTerminal, Plus, Check, Clock3, Moon, Sunrise, Sun, Sunset, ChevronRight, WifiOff, AlertCircle, GripVertical, ArrowUpDown, X } from 'lucide-react';
+import { Settings2, SquareTerminal, Plus, Check, Clock3, Moon, Sunrise, SunMedium, Sun, Sunset, ChevronRight, WifiOff, AlertCircle, GripVertical, ArrowUpDown, X } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -18,6 +18,7 @@ import { activeIntlLocale, useT } from '../lib/i18n';
 import { useSubstances, useIntakes, useIntakeMutations, useSubstanceMutations, useDefaults, useCompliance, usePlan } from '../lib/queries';
 import { ApiError } from '../lib/api';
 import { isPlanIntake, planDoseIndex, nameKey } from '../lib/plan';
+import { useHidePlanEntries, visibleIntakes } from '../lib/hidePlanEntries';
 import type { Substance, PlanSlot, SubstanceDefault, IntakeBatchEntryInput } from '../lib/types';
 
 // localStorage key for the last chosen tile-sort mode in the "Heute" tab.
@@ -39,9 +40,12 @@ export function QuickEntryScreen() {
   const todayIntakesRaw = useIntakes(
     { from: consumptionTodayOffset(-1), limit: 200 },
   );
+  // Settings switch: hide intakes the server created automatically from the
+  // plan. They stay in the database and remain editable in the history.
+  const [hidePlanEntries] = useHidePlanEntries();
   const todayIntakes = useMemo(
-    () => (todayIntakesRaw.data ?? []).filter((it) => it.date === today),
-    [todayIntakesRaw.data, today],
+    () => visibleIntakes((todayIntakesRaw.data ?? []).filter((it) => it.date === today), hidePlanEntries),
+    [todayIntakesRaw.data, today, hidePlanEntries],
   );
   // Wider window (90 days) for "sort by frequency": comfortably enough for
   // the everyday sort in the Today tab. The `limit` safely covers multiple
@@ -53,10 +57,12 @@ export function QuickEntryScreen() {
 
   // Collective entries "Morning meds"/"Night meds": one tap logs every
   // substance scheduled for the given slot in the currently active plan.
-  const morningCount = useMemo(() => (plan?.items ?? []).filter((i) => i.morning?.trim()).length, [plan]);
-  const noonCount = useMemo(() => (plan?.items ?? []).filter((i) => i.noon?.trim()).length, [plan]);
-  const eveningCount = useMemo(() => (plan?.items ?? []).filter((i) => i.evening?.trim()).length, [plan]);
-  const nightCount = useMemo(() => (plan?.items ?? []).filter((i) => i.night?.trim()).length, [plan]);
+  // Hidden plan items are excluded — a hidden entry does not apply.
+  const morningCount = useMemo(() => (plan?.items ?? []).filter((i) => !i.hidden && i.morning?.trim()).length, [plan]);
+  const morning2Count = useMemo(() => (plan?.items ?? []).filter((i) => !i.hidden && i.morning2?.trim()).length, [plan]);
+  const noonCount = useMemo(() => (plan?.items ?? []).filter((i) => !i.hidden && i.noon?.trim()).length, [plan]);
+  const eveningCount = useMemo(() => (plan?.items ?? []).filter((i) => !i.hidden && i.evening?.trim()).length, [plan]);
+  const nightCount = useMemo(() => (plan?.items ?? []).filter((i) => !i.hidden && i.night?.trim()).length, [plan]);
 
   // Substance names that have no entry in DEFAULTS.md.
   const missingDefaults = useMemo(() => {
@@ -280,7 +286,15 @@ export function QuickEntryScreen() {
   };
 
   // Collective entry of all plan substances for a slot at the chosen time.
-  const submitBatch = async (slot: PlanSlot, labelKey: 'quickEntry.planBatch.morning' | 'quickEntry.planBatch.noon' | 'quickEntry.planBatch.evening' | 'quickEntry.planBatch.night') => {
+  const submitBatch = async (
+    slot: PlanSlot,
+    labelKey:
+      | 'quickEntry.planBatch.morning'
+      | 'quickEntry.planBatch.morning2'
+      | 'quickEntry.planBatch.noon'
+      | 'quickEntry.planBatch.evening'
+      | 'quickEntry.planBatch.night',
+  ) => {
     if (planBatch.isPending) return;
     const label = t(labelKey);
     resetSelection();
@@ -500,6 +514,16 @@ export function QuickEntryScreen() {
               color="#E0944A"
               pending={planBatch.isPending}
               onPress={() => submitBatch('morning', 'quickEntry.planBatch.morning')}
+            />
+          )}
+          {morning2Count > 0 && (
+            <PlanBatchTile
+              label={t('quickEntry.planBatch.morning2')}
+              count={morning2Count}
+              icon={<SunMedium size={20} strokeWidth={2.2} />}
+              color="#E6B24E"
+              pending={planBatch.isPending}
+              onPress={() => submitBatch('morning2', 'quickEntry.planBatch.morning2')}
             />
           )}
           {noonCount > 0 && (

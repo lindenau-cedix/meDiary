@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2, Check, ClipboardList, ArrowRight, FileClock, CalendarClock } from 'lucide-react';
+import { Pencil, Plus, Trash2, Check, ClipboardList, ArrowRight, FileClock, CalendarClock, Eye, EyeOff } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -22,7 +22,7 @@ import {
   todayStr,
   relativeDays,
 } from '../lib/format';
-import { daypartList, planFieldLabel, hasAnyDosing } from '../lib/plan';
+import { daypartList, planFieldLabel, hasAnyDosing, type DaypartKey } from '../lib/plan';
 import { useT } from '../lib/i18n';
 import { usePlan, usePlanDiff, usePlanVersions, useSavePlan, useSubstances } from '../lib/queries';
 import { api } from '../lib/api';
@@ -38,13 +38,18 @@ export function PlanScreen() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [compareDays, setCompareDays] = useState<number | null>(null);
   const [snapshot, setSnapshot] = useState<number | null>(null);
+  const [showHidden, setShowHidden] = useState(false);
 
   const colorFor = (name: string): string | undefined =>
     substances.find((s) => s.name.toLowerCase() === name.toLowerCase())?.color ?? undefined;
 
   if (isLoading) return <LoadingScreen />;
 
-  const items = plan?.items ?? [];
+  const allItems = plan?.items ?? [];
+  const hiddenCount = allItems.filter((i) => i.hidden).length;
+  // Hidden entries are invisible by default; the switch below the header
+  // reveals them (dimmed) so they can still be reviewed and un-hidden.
+  const items = showHidden ? allItems : allItems.filter((i) => !i.hidden);
   const dayparts = daypartList();
 
   // Eyebrow describes when the current plan took effect. Use the dedicated
@@ -107,7 +112,7 @@ export function PlanScreen() {
         </Card>
       )}
 
-      {items.length === 0 ? (
+      {allItems.length === 0 ? (
         <EmptyState
           icon={<ClipboardList size={26} />}
           title={t('plan.empty.title')}
@@ -124,6 +129,21 @@ export function PlanScreen() {
             <p className="text-sm text-ink-muted -mt-1 mb-4 pl-1">
               {t('plan.lastChange', { note: plan.note })}
             </p>
+          )}
+
+          {hiddenCount > 0 && (
+            <div className="mb-3 flex items-center justify-end px-1">
+              <button
+                onClick={() => {
+                  haptics.light();
+                  setShowHidden((v) => !v);
+                }}
+                className="press inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-muted hover:text-ink"
+              >
+                {showHidden ? <EyeOff size={14} /> : <Eye size={14} />}
+                {showHidden ? t('plan.hidden.hide') : t('plan.hidden.show')}
+              </button>
+            </div>
           )}
 
           <div className="space-y-2.5">
@@ -216,22 +236,28 @@ function PlanItemCard({
 }: {
   item: PlanItem;
   color?: string;
-  dayparts: { key: 'morning' | 'noon' | 'evening' | 'night'; label: string; short: string }[];
+  dayparts: { key: DaypartKey; label: string; short: string }[];
 }) {
+  const t = useT();
   return (
-    <Card className="p-3.5">
+    <Card className={cx('p-3.5', item.hidden && 'opacity-60')}>
       <div className="flex items-center gap-3">
         <SubstanceSeal name={item.substanceName} color={color} />
         <div className="flex-1 min-w-0">
           <p className="font-medium text-ink truncate">
             {item.substanceName}
             {item.strength && <span className="text-ink-muted font-normal"> · {item.strength}</span>}
+            {item.hidden && (
+              <span className="ml-2 rounded-full bg-surface2 text-ink-faint text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5">
+                {t('plan.hidden.badge')}
+              </span>
+            )}
           </p>
           {item.reason && <p className="text-xs text-ink-muted truncate">{item.reason}</p>}
         </div>
       </div>
       {hasAnyDosing(item) && (
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
+        <div className="mt-3 grid grid-cols-5 gap-1.5">
           {dayparts.map((d) => {
             const val = item[d.key];
             return (
@@ -384,12 +410,14 @@ interface EditRow {
   substanceName: string;
   strength: string;
   morning: string;
+  morning2: string;
   noon: string;
   evening: string;
   night: string;
   unit: string;
   reason: string;
   notes: string;
+  hidden: boolean;
 }
 
 function toRow(item: PlanItem): EditRow {
@@ -398,12 +426,14 @@ function toRow(item: PlanItem): EditRow {
     substanceName: item.substanceName,
     strength: item.strength ?? '',
     morning: item.morning ?? '',
+    morning2: item.morning2 ?? '',
     noon: item.noon ?? '',
     evening: item.evening ?? '',
     night: item.night ?? '',
     unit: item.unit ?? '',
     reason: item.reason ?? '',
     notes: item.notes ?? '',
+    hidden: !!item.hidden,
   };
 }
 
@@ -412,12 +442,14 @@ const blankRow: EditRow = {
   substanceName: '',
   strength: '',
   morning: '',
+  morning2: '',
   noon: '',
   evening: '',
   night: '',
   unit: '',
   reason: '',
   notes: '',
+  hidden: false,
 };
 
 function PlanEditorSheet({
@@ -484,12 +516,14 @@ function PlanEditorSheet({
           substanceName: r.substanceName.trim(),
           strength: n(r.strength),
           morning: n(r.morning),
+          morning2: n(r.morning2),
           noon: n(r.noon),
           evening: n(r.evening),
           night: n(r.night),
           unit: n(r.unit),
           reason: n(r.reason),
           notes: n(r.notes),
+          hidden: r.hidden,
         };
       });
     await save.mutateAsync({ items, note: note.trim() || null, effectiveFrom: effective });
@@ -555,6 +589,13 @@ function PlanEditorSheet({
                 className="w-24 bg-surface rounded-xl ring-1 ring-line h-11 px-3 text-sm tabular focus:outline-none focus:ring-2 focus:ring-primary/55"
               />
               <IconButton
+                label={r.hidden ? t('plan.editor.row.unhide') : t('plan.editor.row.hide')}
+                onClick={() => update(i, { hidden: !r.hidden })}
+                className={cx(r.hidden ? 'text-accent' : 'text-ink-faint hover:text-ink')}
+              >
+                {r.hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+              </IconButton>
+              <IconButton
                 label={t('plan.editor.row.remove')}
                 onClick={() => removeRow(i)}
                 className="text-ink-faint hover:text-bad"
@@ -563,12 +604,12 @@ function PlanEditorSheet({
               </IconButton>
             </div>
 
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-5 gap-1.5">
               {dayparts.map((d) => (
                 <div key={d.key}>
                   <p className="text-[10px] uppercase tracking-wide text-ink-faint text-center mb-1">{d.short}</p>
                   <input
-                    value={r[d.key as 'morning' | 'noon' | 'evening' | 'night']}
+                    value={r[d.key]}
                     onChange={(e) => update(i, { [d.key]: e.target.value })}
                     placeholder={t('plan.editor.placeholder.slot')}
                     inputMode="decimal"
@@ -597,6 +638,10 @@ function PlanEditorSheet({
       </div>
 
       <div className="mt-4 space-y-4">
+        {rows.some((r) => r.hidden) && (
+          <p className="mt-3 text-xs text-ink-faint px-1">{t('plan.editor.hiddenHint')}</p>
+        )}
+
         <Field label={t('plan.editor.field.effectiveFrom')}>
           <div className="flex gap-2">
             <input

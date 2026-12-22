@@ -27,7 +27,7 @@ import {
 import { PageHeader } from '../components/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { TextInput } from '../components/ui/inputs';
+import { TextInput, Switch } from '../components/ui/inputs';
 import { SectionLabel, Badge } from '../components/ui/feedback';
 import { SubstanceManager } from '../components/SubstanceManager';
 import { AdminWhatsappPanel } from '../components/AdminWhatsappPanel';
@@ -37,6 +37,7 @@ import { haptics } from '../lib/haptics';
 import { useTheme, type ThemePref } from '../lib/theme';
 import { getApiBase, setApiBase, api } from '../lib/api';
 import { useCompliance, useImportIntakes } from '../lib/queries';
+import { useHidePlanEntries } from '../lib/hidePlanEntries';
 import { useI18n, useT, type Locale } from '../lib/i18n';
 
 const THEME_OPTIONS: { value: ThemePref; labelKey: 'settings.theme.system' | 'settings.theme.light' | 'settings.theme.dark'; Icon: typeof Sun }[] = [
@@ -62,6 +63,7 @@ export function SettingsScreen() {
   const [testing, setTesting] = useState<'idle' | 'ok' | 'fail' | 'loading'>('idle');
   const [manageOpen, setManageOpen] = useState(false);
   const [exportingIntakes, setExportingIntakes] = useState(false);
+  const [hidePlanEntries, setHidePlanEntries] = useHidePlanEntries();
   const intakeImportRef = useRef<HTMLInputElement>(null);
 
   const importIntakes = useImportIntakes();
@@ -209,6 +211,30 @@ export function SettingsScreen() {
         <section>
           <SectionLabel className="px-1 mb-2.5">{t('settings.whatsapp.section')}</SectionLabel>
           <AdminWhatsappPanel />
+        </section>
+
+        {/* Plan entries: hide the intakes created automatically from the plan */}
+        <section>
+          <SectionLabel className="px-1 mb-2.5">{t('settings.planEntries.section')}</SectionLabel>
+          <Card className="p-4 flex items-center gap-3">
+            <span className="grid place-items-center size-9 rounded-xl bg-surface2 text-primary shrink-0">
+              <Pill size={18} />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-medium text-ink">{t('settings.planEntries.hideAuto')}</p>
+              <p className="text-xs text-ink-muted leading-snug">
+                {t('settings.planEntries.hideAutoSubtitle')}
+              </p>
+            </div>
+            <Switch
+              checked={hidePlanEntries}
+              onChange={(v) => {
+                haptics.select();
+                setHidePlanEntries(v);
+              }}
+              label={t('settings.planEntries.hideAuto')}
+            />
+          </Card>
         </section>
 
         {/* Data console */}

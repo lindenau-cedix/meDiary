@@ -15,7 +15,7 @@ import { serializePlanVersion, serializePlanItem, type SerializedPlanItem } from
 
 export const planRouter = Router();
 
-const COMPARE_FIELDS = ['strength', 'morning', 'noon', 'evening', 'night', 'unit', 'reason', 'notes'] as const;
+const COMPARE_FIELDS = ['strength', 'morning', 'morning2', 'noon', 'evening', 'night', 'unit', 'reason', 'notes'] as const;
 
 function emptyPlan() {
   return {
@@ -176,12 +176,14 @@ const itemSchema = z.object({
   substanceName: z.string().trim().min(1),
   strength: z.string().trim().nullish(),
   morning: z.string().trim().nullish(),
+  morning2: z.string().trim().nullish(),
   noon: z.string().trim().nullish(),
   evening: z.string().trim().nullish(),
   night: z.string().trim().nullish(),
   unit: z.string().trim().nullish(),
   reason: z.string().trim().nullish(),
   notes: z.string().trim().nullish(),
+  hidden: z.boolean().nullish(),
 });
 
 /**
@@ -213,12 +215,14 @@ planRouter.put('/', (req, res) => {
     substance_name: i.substanceName,
     strength: i.strength ?? null,
     morning: i.morning ?? null,
+    morning2: i.morning2 ?? null,
     noon: i.noon ?? null,
     evening: i.evening ?? null,
     night: i.night ?? null,
     unit: i.unit ?? null,
     reason: i.reason ?? null,
     notes: i.notes ?? null,
+    hidden: i.hidden ?? false,
   }));
 
   const version = createPlanVersion(items, parsed.data.note ?? null, parsed.data.effectiveFrom ?? null);

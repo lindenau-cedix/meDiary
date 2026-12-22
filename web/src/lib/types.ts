@@ -20,6 +20,10 @@ export interface Intake {
   amount: string | null;
   notes: string | null;
   createdAt: string;
+  /** Origin marker (e.g. `auto:2026-12-22:morning`). */
+  sourceEventId?: string | null;
+  /** true = automatically created from the medication plan (still editable). */
+  autoPlan?: boolean;
 }
 
 /** Auto-recorded companion intake (DEFAULTS.md `Mit:`). */
@@ -43,8 +47,8 @@ export interface IntakeImportResult {
   createdSubstances: number;
 }
 
-/** Day slot of the medication plan (Morning/Midday/Evening/Night). */
-export type PlanSlot = 'morning' | 'noon' | 'evening' | 'night';
+/** Day slot of the medication plan (Morning/Second morning/Midday/Evening/Night). */
+export type PlanSlot = 'morning' | 'morning2' | 'noon' | 'evening' | 'night';
 
 /** One intake produced by a collective entry ("Morning meds"/"Night meds"). */
 export interface PlanBatchEntry {
@@ -92,12 +96,15 @@ export interface PlanItem {
   substanceName: string;
   strength: string | null;
   morning: string | null;
+  morning2: string | null;
   noon: string | null;
   evening: string | null;
   night: string | null;
   unit: string | null;
   reason: string | null;
   notes: string | null;
+  /** true = hidden (not shown in the plan, no collective/auto entries). */
+  hidden?: boolean;
   sortOrder?: number;
 }
 

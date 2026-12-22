@@ -42,10 +42,13 @@ export interface PlanDoseEntry {
 
 /**
  * Index nameKey → permitted plan doses from the currently effective plan. Every
- * non-empty slot value (morning/noon/evening/night) counts as a dose, as does
- * the generic `strength` — the Markdown import puts the real dose into the slots
- * ("150 mg"), while the seed/form format keeps it in `strength`. The placeholder
- * "✓" (a slot without an amount) does NOT count as a concrete dose.
+ * non-empty slot value (morning/morning2/noon/evening/night) counts as a dose, as
+ * does the generic `strength` — the Markdown import puts the real dose into the
+ * slots ("150 mg"), while the seed/form format keeps it in `strength`. The
+ * placeholder "✓" (a slot without an amount) does NOT count as a concrete dose.
+ *
+ * Hidden plan items (`hidden: true`) are skipped — a hidden entry does not
+ * apply, so its doses must not mark intakes as "on plan".
  *
  * In the form/seed format, bare unit counts from the slots (for example "1" =
  * 1 tablet) are deliberately accepted as valid doses too: the one-tap collective
@@ -59,9 +62,10 @@ export function planDoseIndex(plan: { items?: PlanItem[] | null } | null | undef
   if (!plan) return map;
   for (const item of plan.items ?? []) {
     if (!item.substanceName) continue;
+    if (item.hidden) continue;
     const key = nameKey(item.substanceName);
     const entry = map.get(key) ?? { doses: new Set<string>() };
-    for (const raw of [item.morning, item.noon, item.evening, item.night, item.strength]) {
+    for (const raw of [item.morning, item.morning2, item.noon, item.evening, item.night, item.strength]) {
       const d = doseKey(raw);
       if (d && d !== '✓') entry.doses.add(d);
     }
@@ -88,13 +92,13 @@ export function isPlanIntake(
 }
 
 /**
- * The four plan slots in canonical order.
+ * The five plan slots in canonical order.
  *
  * Kept as a `const` tuple of bare keys so the literal types survive and
  * `item[key]` still type-checks against `PlanItem`. Labels are *not* stored
  * here — they depend on the active locale (see `daypartList()`).
  */
-export const DAYPART_KEYS = ['morning', 'noon', 'evening', 'night'] as const;
+export const DAYPART_KEYS = ['morning', 'morning2', 'noon', 'evening', 'night'] as const;
 
 export type DaypartKey = (typeof DAYPART_KEYS)[number];
 

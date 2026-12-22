@@ -55,12 +55,14 @@ CREATE TABLE IF NOT EXISTS plan_items (
   substance_name TEXT    NOT NULL,
   strength       TEXT,
   morning        TEXT,
+  morning2       TEXT,
   noon           TEXT,
   evening        TEXT,
   night          TEXT,
   unit           TEXT,
   reason         TEXT,
   notes          TEXT,
+  hidden         INTEGER NOT NULL DEFAULT 0,
   sort_order     INTEGER NOT NULL DEFAULT 0,
   FOREIGN KEY (version_id) REFERENCES plan_versions(id) ON DELETE CASCADE
 );
@@ -193,6 +195,21 @@ CREATE TABLE IF NOT EXISTS substance_profiles (
   created_at     TEXT NOT NULL,
   updated_at     TEXT NOT NULL
 );
+
+-- Automatisch erzeugte Plan-Einnahmen (siehe lib/plan_auto.ts): genau EIN
+-- Eintrag pro (Tag, Slot, Substanz). Der Ledger ist die Idempotenz-Grundlage:
+-- ein automatisch angelegter Eintrag wird NIE erneut erzeugt — auch nicht,
+-- wenn der Nutzer ihn danach bearbeitet oder löscht. Die Einnahme selbst ist
+-- eine ganz normale Zeile in \`intakes\` und bleibt damit frei editierbar.
+--   intake_id  Zeiger auf die erzeugte Einnahme (NULL, wenn sie gelöscht wurde)
+CREATE TABLE IF NOT EXISTS plan_auto_entries (
+  day           TEXT    NOT NULL,
+  slot          TEXT    NOT NULL,
+  substance_key TEXT    NOT NULL,
+  intake_id     INTEGER,
+  created_at    TEXT    NOT NULL,
+  PRIMARY KEY (day, slot, substance_key)
+);
 `);
 
 // Migration: Schemaumbenennung der Habit-Spalten von "PC-Nutzung" auf
@@ -247,6 +264,11 @@ ensureColumn('plan_versions', 'effective_from', 'TEXT');
 db.exec(`UPDATE plan_versions SET effective_from = substr(created_at, 1, 10) WHERE effective_from IS NULL;
          CREATE INDEX IF NOT EXISTS idx_plan_versions_effective ON plan_versions(effective_from);`);
 
+// Migration: zweiter Morgen-Slot ("Morgens 2") + Ausblenden-Flag je Plan-Eintrag.
+// Bestehende Zeilen: morning2 = NULL (kein zweiter Morgen), hidden = 0 (sichtbar).
+ensureColumn('plan_items', 'morning2', 'TEXT');
+ensureColumn('plan_items', 'hidden', 'INTEGER NOT NULL DEFAULT 0');
+
 // ---------- Typen ----------
 
 export interface SubstanceRow {
@@ -287,12 +309,16 @@ export interface PlanItemRow {
   substance_name: string;
   strength: string | null;
   morning: string | null;
+  /** Zweiter Morgen-Slot ("Morgens 2"). */
+  morning2: string | null;
   noon: string | null;
   evening: string | null;
   night: string | null;
   unit: string | null;
   reason: string | null;
   notes: string | null;
+  /** 1 = ausgeblendet (wird nicht angezeigt und erzeugt keine Auto-Einnahmen). */
+  hidden: number;
   sort_order: number;
 }
 
@@ -668,12 +694,15 @@ export interface NewPlanItem {
   substance_name: string;
   strength?: string | null;
   morning?: string | null;
+  morning2?: string | null;
   noon?: string | null;
   evening?: string | null;
   night?: string | null;
   unit?: string | null;
   reason?: string | null;
   notes?: string | null;
+  /** true = Eintrag ausblenden (keine Anzeige, keine Auto-Einnahme). */
+  hidden?: boolean | null;
 }
 
 /**
@@ -690,8 +719,8 @@ export const createPlanVersion = db.transaction(
     const versionId = Number(info.lastInsertRowid);
     const insert = db.prepare(
       `INSERT INTO plan_items
-        (version_id, substance_id, substance_name, strength, morning, noon, evening, night, unit, reason, notes, sort_order)
-       VALUES (@version_id, @substance_id, @substance_name, @strength, @morning, @noon, @evening, @night, @unit, @reason, @notes, @sort_order)`,
+        (version_id, substance_id, substance_name, strength, morning, morning2, noon, evening, night, unit, reason, notes, hidden, sort_order)
+       VALUES (@version_id, @substance_id, @substance_name, @strength, @morning, @morning2, @noon, @evening, @night, @unit, @reason, @notes, @hidden, @sort_order)`,
     );
     items.forEach((it, i) => {
       insert.run({
@@ -700,12 +729,14 @@ export const createPlanVersion = db.transaction(
         substance_name: it.substance_name,
         strength: it.strength ?? null,
         morning: it.morning ?? null,
+        morning2: it.morning2 ?? null,
         noon: it.noon ?? null,
         evening: it.evening ?? null,
         night: it.night ?? null,
         unit: it.unit ?? null,
         reason: it.reason ?? null,
         notes: it.notes ?? null,
+        hidden: it.hidden ? 1 : 0,
         sort_order: i,
       });
     });

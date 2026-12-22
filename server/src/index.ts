@@ -21,6 +21,7 @@ import { whatsappRouter } from './routes/whatsapp.js';
 import { deliveriesRouter } from './routes/deliveries.js';
 import { ingredientsRouter } from './routes/ingredients.js';
 import { startDreamScheduler } from './lib/dream_scheduler.js';
+import { startPlanAutoScheduler } from './lib/plan_auto.js';
 
 // Sicherstellen, dass jede jemals eingetragene Substanz eine QuickPick-Kachel
 // bekommt (z. B. nach Importen). Idempotent, blockiert den Start praktisch nicht.
@@ -89,6 +90,9 @@ app.listen(config.port, () => {
   console.log(`[mediary] DEFAULTS: ${config.defaultsPath}`);
   // Nächtliches „Träumen" (no-op ohne MINIMAX_API_KEY oder wenn deaktiviert).
   startDreamScheduler();
+  // Automatische Plan-Einträge (Morgens 07:30 … Nachts 20:00) für die
+  // bereits vergangenen Slots — ab gestern (PLAN_AUTO_BACKFILL_DAYS).
+  startPlanAutoScheduler();
   // WhatsApp-Web-Connect (fire-and-forget; blockiert den Server-Start nicht).
   // Lazy-Import, damit die Reihenfolge der Modul-Initialisierung sauber bleibt
   // und ein laufender WhatsApp-Connect-Retry den HTTP-Listener nicht aufhält.

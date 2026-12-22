@@ -14,6 +14,7 @@ import { haptics } from '../lib/haptics';
 import { formatTime, formatDayLabel, dateNDaysAgo } from '../lib/format';
 import { useIntakes, useSubstances, useIntakeMutations, usePlanVersionsWithItems } from '../lib/queries';
 import { isPlanIntake, planDoseIndex, type PlanDoseEntry } from '../lib/plan';
+import { useHidePlanEntries, visibleIntakes } from '../lib/hidePlanEntries';
 import type { Intake, Substance } from '../lib/types';
 import { History as HistoryIcon } from 'lucide-react';
 
@@ -50,10 +51,15 @@ export function HistoryScreen() {
   };
   const [filter, setFilter] = useState<number | null>(null);
   const [editing, setEditing] = useState<Intake | null>(null);
+  // Settings switch: hide intakes created automatically from the plan.
+  const [hidePlanEntries] = useHidePlanEntries();
 
   const colorFor = (id: number | null) => substances.find((s) => s.id === id)?.color;
 
-  const filtered = filter ? intakes.filter((i) => i.substanceId === filter) : intakes;
+  const filtered = useMemo(() => {
+    const list = visibleIntakes(intakes, hidePlanEntries);
+    return filter ? list.filter((i) => i.substanceId === filter) : list;
+  }, [intakes, filter, hidePlanEntries]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Intake[]>();

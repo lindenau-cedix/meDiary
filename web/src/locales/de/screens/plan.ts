@@ -85,4 +85,12 @@ export const plan = {
   'plan.save.toastCount.one': '{count} Eintrag',
   'plan.save.toastCount.many': '{count} Einträge',
   'plan.save.toastEffectiveToday': 'heute',
+
+  // ── hidden plan entries ──
+  'plan.hidden.show': 'Ausgeblendete anzeigen',
+  'plan.hidden.hide': 'Ausgeblendete verbergen',
+  'plan.hidden.badge': 'ausgeblendet',
+  'plan.editor.row.hide': 'Eintrag ausblenden',
+  'plan.editor.row.unhide': 'Eintrag einblenden',
+  'plan.editor.hiddenHint': 'Ausgeblendete Einträge erzeugen keine automatischen Einnahmen.',
 } as const;

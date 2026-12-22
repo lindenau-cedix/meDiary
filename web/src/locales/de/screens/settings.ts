@@ -137,6 +137,12 @@ export const settings = {
   'settings.about.section': 'Über',
   'settings.about.tagline': 'Medikations-Tagebuch · v1.0',
 
+  // ── automatic plan entries ──
+  'settings.planEntries.section': 'Plan-Einträge',
+  'settings.planEntries.hideAuto': 'Automatische Plan-Einträge ausblenden',
+  'settings.planEntries.hideAutoSubtitle':
+    'Automatisch aus dem Plan erzeugte Einnahmen in „Heute" und im Verlauf nicht anzeigen. Sie bleiben in der Datenbank gespeichert und weiterhin editierbar.',
+
   // ── SubstanceManager sheet ──
   'settings.substances.title': 'Substanzen',
   'settings.substances.subtitle': 'Deine Liste zum Antippen',

@@ -276,7 +276,7 @@ intakesRouter.post('/', (req, res) => {
   });
 });
 
-const PLAN_SLOTS = ['morning', 'noon', 'evening', 'night'] as const;
+const PLAN_SLOTS = ['morning', 'morning2', 'noon', 'evening', 'night'] as const;
 type PlanSlot = (typeof PLAN_SLOTS)[number];
 
 const planBatchSchema = z.object({
@@ -305,10 +305,13 @@ intakesRouter.post('/plan-batch', (req, res) => {
 
   const takenAt = parsed.data.takenAt ? normalizeDateTime(parsed.data.takenAt) : nowLocalISO();
 
-  // Pull the plan effective at that time and filter by slot.
+  // Pull the plan effective at that time and filter by slot. Hidden plan
+  // items are skipped — "hidden" means "does not apply" (no display, no
+  // collective entry, no automatic entry).
   const version = planVersionAt(takenAt);
   const items = version
     ? planItemsFor(version.id).filter((it) => {
+        if (it.hidden) return false;
         const v = it[slot];
         return v != null && v.trim() !== '';
       })

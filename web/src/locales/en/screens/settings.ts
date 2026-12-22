@@ -133,6 +133,12 @@ export const settings = {
   'settings.about.section': 'About',
   'settings.about.tagline': 'Medication diary · v1.0',
 
+  // ── automatic plan entries ──
+  'settings.planEntries.section': 'Plan entries',
+  'settings.planEntries.hideAuto': 'Hide automatic plan entries',
+  'settings.planEntries.hideAutoSubtitle':
+    'Do not show intakes that were created automatically from the plan in “Today” and the history. They stay in the database and remain editable.',
+
   // ── SubstanceManager sheet ──
   'settings.substances.title': 'Substances',
   'settings.substances.subtitle': 'Your tap-list',

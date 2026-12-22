@@ -75,6 +75,27 @@
   revisiting the Today tab (or clicking the "Now" button) resets the timestamp.
 - **Plan versioning** is a full snapshot per version. The `plan_items` record
   has `version_id` and `substance_id` (NULL = free name).
+- **Five plan slots** (`morning`, `morning2`, `noon`, `evening`, `night`) —
+  `morning2` ("Morgens 2" / "Second morning") is the second morning slot.
+  `plan_items.hidden = 1` hides an entry: it is not shown in the plan (a
+  "show hidden" switch reveals it), it is skipped by the collective entry
+  (`POST /api/intakes/plan-batch`), by the automatic entries and by the dream
+  context.
+- **Automatic plan entries** (`server/src/lib/plan_auto.ts`): an in-process
+  scheduler (startup run + 60 s interval) creates **real, fully editable
+  `intakes` rows** for every plan substance per slot whose fixed time has
+  already passed — morning 07:30, morning2 09:30, noon 12:00, evening 17:00,
+  night 20:00 — for today and `PLAN_AUTO_BACKFILL_DAYS` days back (default 1 =
+  yesterday). Idempotency comes from the ledger table `plan_auto_entries`
+  (day, slot, substance_key): an entry is never created twice, and an entry the
+  user edited or deleted is **not** recreated. An intake the user already
+  logged for that substance within ±`PLAN_AUTO_MATCH_MINUTES` (default 120)
+  of the slot time with a matching dose suppresses the automatic entry
+  (own automatic entries never suppress each other). `source_event_id =
+  auto:<day>:<slot>`, serialized as `autoPlan: true` — the UI can hide those
+  entries (Settings → "Hide automatic plan entries"). Env:
+  `PLAN_AUTO_ENTRIES_DISABLED`, `PLAN_AUTO_BACKFILL_DAYS`,
+  `PLAN_AUTO_MATCH_MINUTES`, `PLAN_AUTO_INTERVAL_MS`.
 - **Effective date `effective_from`** (`plan_versions`, `YYYY-MM-DD` or
   `YYYY-MM-DDTHH:mm`): plan changes can be recorded **retroactively** ("for X
   days now Y has been different") or **in the future** ("in X days Y becomes

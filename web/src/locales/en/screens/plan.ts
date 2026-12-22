@@ -84,4 +84,12 @@ export const plan = {
   'plan.save.toastCount.one': '{count} entry',
   'plan.save.toastCount.many': '{count} entries',
   'plan.save.toastEffectiveToday': 'today',
+
+  // ── hidden plan entries ──
+  'plan.hidden.show': 'Show hidden',
+  'plan.hidden.hide': 'Hide hidden',
+  'plan.hidden.badge': 'hidden',
+  'plan.editor.row.hide': 'Hide entry',
+  'plan.editor.row.unhide': 'Show entry',
+  'plan.editor.hiddenHint': 'Hidden entries do not create automatic intakes.',
 } as const;
