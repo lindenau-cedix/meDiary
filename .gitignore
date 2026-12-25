@@ -6,12 +6,17 @@ dist/
 
 # Daten / SQLite
 server/data/
-data/*.db
-data/*.db*
+data/
 data2/
+
+# Persönliche Defaults — lokal behalten, nicht versionieren.
+# Vorlage: DEFAULTS.md.example
+DEFAULTS.md
+
+# Import-Dateien (lokale, persönliche Daten) — nicht versionieren.
+import/*.md
+import/entries.jsonl
+
 # Capacitor / Android
 web/android/
 web/ios/
-
-data/
-data/DEFAULTS.md
