@@ -136,7 +136,7 @@ class IntakeDialogActivity : AppCompatActivity() {
         val apiBase = SampleWidgetPrefs.apiBase(this) ?: return
         scope.launch {
             val fresh = withContext(Dispatchers.IO) {
-                ApiClient.listSubstances(apiBase).firstOrNull { it.id == b.substanceId }
+                ApiClient.listSubstances(apiBase, this@IntakeDialogActivity).firstOrNull { it.id == b.substanceId }
             } ?: return@launch
             SampleWidgetPrefs.updateDefaultDose(this@IntakeDialogActivity, widgetId, fresh.defaultDose)
             SampleWidgetProvider.updateAppWidget(this@IntakeDialogActivity, AppWidgetManager.getInstance(this@IntakeDialogActivity), widgetId)

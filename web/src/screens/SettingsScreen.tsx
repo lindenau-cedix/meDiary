@@ -31,11 +31,13 @@ import { TextInput, Switch } from '../components/ui/inputs';
 import { SectionLabel, Badge } from '../components/ui/feedback';
 import { SubstanceManager } from '../components/SubstanceManager';
 import { AdminWhatsappPanel } from '../components/AdminWhatsappPanel';
+import { AccessAuthPanel } from '../components/AccessAuthPanel';
+import { hasAccessAuth } from '../lib/accessAuth';
 import { useToast } from '../components/Toaster';
 import { cx } from '../lib/cx';
 import { haptics } from '../lib/haptics';
 import { useTheme, type ThemePref } from '../lib/theme';
-import { getApiBase, setApiBase, api } from '../lib/api';
+import { getApiBase, setApiBase, api, ApiError } from '../lib/api';
 import { useCompliance, useImportIntakes } from '../lib/queries';
 import { useHidePlanEntries } from '../lib/hidePlanEntries';
 import { useI18n, useT, type Locale } from '../lib/i18n';
@@ -78,10 +80,15 @@ export function SettingsScreen() {
       qc.invalidateQueries();
       haptics.success();
       toast.show({ message: t('settings.server.connectedToast') });
-    } catch {
+    } catch (e) {
       setTesting('fail');
       haptics.warning();
-      toast.show({ tone: 'warning', message: t('settings.server.noConnection'), detail: t('settings.server.noConnectionDetail') });
+      // 401 = the server is reachable but wants a Cloudflare Access sign-in.
+      if (e instanceof ApiError && e.status === 401) {
+        toast.show({ tone: 'warning', message: t('settings.server.signInNeeded'), detail: t('settings.server.signInNeededDetail') });
+      } else {
+        toast.show({ tone: 'warning', message: t('settings.server.noConnection'), detail: t('settings.server.noConnectionDetail') });
+      }
     }
   };
 
@@ -342,6 +349,7 @@ export function SettingsScreen() {
               {testing === 'ok' && <span className="text-sm text-good">{t('settings.server.connected')}</span>}
               {testing === 'fail' && <span className="text-sm text-bad">{t('settings.server.unreachable')}</span>}
             </div>
+            {hasAccessAuth() && <AccessAuthPanel />}
           </Card>
         </section>
 

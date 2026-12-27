@@ -6,6 +6,26 @@
 
 ## Recent Changes (newest first)
 
+- **2026-12-27 — Android app: sign in to Cloudflare Access in the browser**:
+  - **Why:** the app runs from `https://localhost`, so its requests are cross-origin and carry no
+    cookies; a server behind Cloudflare Access rejected them. Only the widget could pass Access,
+    and only with a cookie the WebView happened to hold.
+  - **Flow:** Settings → Server → "Sign in with browser" opens
+    `GET /api/auth/access/handoff?state=…` in a Custom Tab. After the Access login the server
+    redirects to `mediary://access-callback?token=…&exp=…&email=…&state=…`; the app checks the
+    state and stores the token (AES-GCM, key in the Android Keystore). App and widgets then send
+    it as the `CF_Authorization` cookie.
+  - **Native HTTP:** `MediaryHttp` replaces `fetch` inside the app (JSON, downloads, uploads and
+    the SSE chat stream line by line). It never follows redirects — a 302 to the Access login page
+    is reported as 401 — and so does the widget client now.
+  - **Server:** new `GET /api/auth/access/handoff` (`server/src/routes/auth.ts`): 401 without an
+    Access session, 400 for a malformed token or state, otherwise the deep-link redirect. It only
+    ever returns the caller's own token.
+  - **Also fixed:** the app's own Capacitor plugins (`WidgetBridge`, `AccessAuth`, `MediaryHttp`)
+    were never registered — `capacitor.plugins.json` only lists packages from `node_modules`, so
+    `MainActivity` now registers them itself. Without that the widgets never learned the server
+    address.
+
 - **2026-12-27 — Substance widgets: a tap opens a dialog (date/time + dosage)**:
   - **Why:** the first widget sent a pre-bound intake on tap. One widget per substance should
     let you correct the moment and the dose before anything is written.

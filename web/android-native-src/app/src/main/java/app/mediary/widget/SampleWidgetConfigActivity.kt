@@ -75,7 +75,7 @@ class SampleWidgetConfigActivity : AppCompatActivity() {
         statusLine.text = getString(R.string.widget_config_loading)
         statusLine.visibility = View.VISIBLE
         scope.launch {
-            val loaded = withContext(Dispatchers.IO) { ApiClient.listSubstances(apiBase) }
+            val loaded = withContext(Dispatchers.IO) { ApiClient.listSubstances(apiBase, this@SampleWidgetConfigActivity) }
             substances = loaded
             statusLine.visibility = View.GONE
             if (loaded.isEmpty()) {

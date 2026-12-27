@@ -2,6 +2,7 @@ package app.mediary.widget
 
 import android.content.Context
 import android.webkit.CookieManager
+import app.mediary.auth.AccessAuth
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,6 +33,10 @@ object ApiClient {
         OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
+            // An unauthenticated request to a Cloudflare Access origin is
+            // redirected to the login page; following it would read as success.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 
@@ -42,12 +47,13 @@ object ApiClient {
     )
 
     /**
-     * Hängt den Cookie-Header der API-Origin an den Request. Liest den
-     * `CF_Authorization`-Cookie aus dem WebView-CookieManager und
-     * spiegelt ihn zusätzlich in den kanonischen
+     * Authentifiziert den Request: zuerst das Token aus dem Browser-Login
+     * (`AccessAuth`), sonst — wie bisher — der `CF_Authorization`-Cookie aus
+     * dem WebView-CookieManager, jeweils zusätzlich als kanonischer
      * `Cf-Access-Jwt-Assertion`-Header.
      */
-    fun attachCookie(req: Request.Builder, apiBase: String) {
+    fun attachCookie(req: Request.Builder, apiBase: String, ctx: Context? = null) {
+        if (ctx != null && AccessAuth.attach(req, ctx)) return
         val raw = CookieManager.getInstance().getCookie(apiBase)
         if (!raw.isNullOrBlank()) {
             req.header("Cookie", raw)
@@ -62,12 +68,12 @@ object ApiClient {
     }
 
     /** Die aktiven Substanzen samt Standarddosis aus DEFAULTS.md. */
-    fun listSubstances(apiBase: String): List<IntakeDraft.Substance> {
+    fun listSubstances(apiBase: String, ctx: Context? = null): List<IntakeDraft.Substance> {
         if (apiBase.isBlank()) return emptyList()
         val req = Request.Builder()
             .url("$apiBase/api/substances")
             .header("Accept", "application/json")
-            .apply { attachCookie(this, apiBase) }
+            .apply { attachCookie(this, apiBase, ctx) }
             .get()
             .build()
         return try {
@@ -105,12 +111,14 @@ object ApiClient {
             .url("$apiBase/api/intakes")
             .post(payload.toRequestBody(JSON))
             .header("Accept", "application/json")
-            .apply { attachCookie(this, apiBase) }
+            .apply { attachCookie(this, apiBase, ctx) }
             .build()
         return try {
             client.newCall(req).execute().use { res ->
                 val raw = res.body?.string().orEmpty()
-                if (res.isSuccessful) Result(true, res.code, "ok")
+                // 3xx = Cloudflare Access wants a sign-in first.
+                if (res.code in 300..399) Result(false, 401, "unauth")
+                else if (res.isSuccessful) Result(true, res.code, "ok")
                 else Result(false, res.code, parseError(raw) ?: "HTTP ${res.code}")
             }
         } catch (e: Exception) {

@@ -34,6 +34,7 @@ import type {
   IngredientsAnalyzeResult,
 } from './types';
 import { mirrorApiBaseToWidgets } from './widgetBridge';
+import { hasNativeHttp, nativeFetch, type NativeFetchInit } from './nativeHttp';
 import { translate } from './i18n';
 
 const API_BASE_KEY = 'mediary.apiBase';
@@ -107,10 +108,18 @@ async function parseResponseText(res: Response): Promise<unknown> {
   }
 }
 
+/**
+ * `fetch` in the browser, the native HTTP plugin inside the app — the
+ * latter attaches the Cloudflare Access token (see `nativeHttp.ts`).
+ */
+function doFetch(url: string, init: NativeFetchInit = {}): Promise<Response> {
+  return hasNativeHttp() ? nativeFetch(url, init) : fetch(url, init);
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(apiUrl(path), {
+    res = await doFetch(apiUrl(path), {
       ...options,
       headers: { 'Content-Type': 'application/json', ...(options.headers ?? {}) },
     });
@@ -128,7 +137,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 async function requestBlob(path: string): Promise<Blob> {
   let res: Response;
   try {
-    res = await fetch(apiUrl(path));
+    res = await doFetch(apiUrl(path), { responseType: 'base64' });
   } catch (e) {
     throw new ApiError(0, translate('error.unreachable'), e);
   }
@@ -142,7 +151,7 @@ async function requestBlob(path: string): Promise<Blob> {
 async function uploadFile<T>(path: string, file: File): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(apiUrl(path), {
+    res = await doFetch(apiUrl(path), {
       method: 'POST',
       headers: {
         'Content-Type':
@@ -380,11 +389,12 @@ export async function streamChatMessage(
 ): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(apiUrl('/api/chat/message'), {
+    res = await doFetch(apiUrl('/api/chat/message'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
       body: JSON.stringify(body),
       signal,
+      stream: true,
     });
   } catch {
     handlers.onError?.(translate('error.unreachable'));

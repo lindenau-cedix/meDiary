@@ -7,6 +7,7 @@
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Status |
+| `GET` | `/api/auth/access/handoff?state=` | Cloudflare Access login handoff for the Android app: reads the Access JWT the edge attached (`Cf-Access-Jwt-Assertion` header or `CF_Authorization` cookie) and redirects to `mediary://access-callback?token=…&exp=…&email=…&state=…`; `400` for a malformed token or state, `401` without an Access session. The route only returns the caller's own token, so it does not verify the signature again |
 | `GET` | `/api/metrics` | 11 daily scales |
 | `GET/POST` | `/api/substances` | List/create substances |
 | `PATCH/DELETE` | `/api/substances/:id` | Edit / archive (`?hard=true` deletes) |

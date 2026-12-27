@@ -98,20 +98,41 @@ Im Browser (nicht-APK) ist `Capacitor.Plugins` undefined — die
 Funktion no-op'd dann still. So funktioniert `npm run dev` ohne
 Android-Emulator.
 
-## Authentifizierung
+## Cloudflare Access: Browser-Anmeldung
 
-`ApiClient.attachCookie()` liest `CookieManager.getInstance().getCookie(apiBase)`
-und reicht den vollständigen `Cookie`-Header sowie den
-`CF_Authorization`-Token im `Cf-Access-Jwt-Assertion`-Header durch.
-Damit funktioniert das Widget sowohl:
+Die WebView-Requests der App sind Cross-Origin und tragen keine Cookies — an
+Cloudflare Access kommen sie so nicht vorbei. Deshalb gibt es drei native
+Bausteine:
 
-- lokal mit `CF_ACCESS_DISABLED=true` (kein Cookie nötig — `POST
-  /api/intakes` ist ohnehin offen), als auch
-- hinter Cloudflare Access (Cookie aus dem WebView wird mitgeschickt).
+1. **`AccessAuthPlugin` (`AccessAuth`)** — „Im Browser anmelden" in den
+   Einstellungen öffnet `GET <api>/api/auth/access/handoff?state=…` in einem
+   Custom Tab (echter Browser, jeder Identity-Provider funktioniert). Nach dem
+   Login leitet der Server auf `mediary://access-callback?token=…&exp=…&state=…`
+   weiter; die laufende Activity bekommt den Intent, das Plugin prüft den
+   `state`, speichert das Token (AES-GCM, Schlüssel im Android Keystore) und
+   löst den wartenden Aufruf. Wird der Tab ohne Login geschlossen, lehnt der
+   Aufruf mit `cancelled` ab.
+2. **`MediaryHttpPlugin` (`MediaryHttp`)** — ersetzt `fetch` in der App
+   (`web/src/lib/nativeHttp.ts`): Anfragen laufen nativ, bekommen das Token als
+   `Cookie: CF_Authorization=…` (plus `Cf-Access-Jwt-Assertion`) und folgen
+   **keinen** Redirects — ein 302 zur Access-Login-Seite wird als 401 gemeldet.
+   `stream` liefert SSE zeilenweise als Events (`streamChunk`/`streamEnd`/
+   `streamError`).
+3. **`ApiClient`** (Widgets) hängt dasselbe Token an; ohne Token fällt er auf
+   den `CF_Authorization`-Cookie aus dem WebView-CookieManager zurück. Auch er
+   folgt keinen Redirects mehr.
 
-Bei `401` öffnet der Dialog die App (`MainActivity`), damit der
-WebView den CF-Cookie erneuern kann. Lokale Deployments sehen diesen
-Pfad nie.
+Ohne Cloudflare Access (Server direkt erreichbar) ändert sich nichts: Es wird
+kein Token gespeichert, die Anfragen laufen unauthentifiziert.
+
+Die App-eigenen Capacitor-Plugins (`WidgetBridge`, `AccessAuth`, `MediaryHttp`)
+stehen nicht in `capacitor.plugins.json` — die CLI kennt nur Pakete aus
+`node_modules`. `MainActivity.kt` registriert sie deshalb selbst und ersetzt
+die leere `MainActivity.java` des Scaffolds.
+
+Voraussetzung auf Server-Seite: `GET /api/auth/access/handoff` (siehe
+`server/src/routes/auth.ts`) und — wie bei jedem Access-geschützten Host —
+eine Access-Application, die den Hostnamen schützt.
 
 ## Endpoint-Wahl: `POST /api/intakes` (nicht `/text`)
 

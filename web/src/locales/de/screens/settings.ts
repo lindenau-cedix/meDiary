@@ -111,6 +111,23 @@ export const settings = {
   'settings.server.connectedToast': 'Server verbunden',
   'settings.server.noConnection': 'Keine Verbindung',
   'settings.server.noConnectionDetail': 'Adresse erreichbar?',
+  'settings.server.signInNeeded': 'Anmeldung bei Cloudflare Access nötig',
+  'settings.server.signInNeededDetail': 'Unten „Im Browser anmelden" wählen.',
+
+  // ── Cloudflare Access (Android-App) ──
+  'settings.access.heading': 'Cloudflare Access',
+  'settings.access.hint':
+    'Öffnet den Browser für die Anmeldung bei Cloudflare Access. Danach nutzen die App und die Widgets diese Sitzung.',
+  'settings.access.signedInAs': 'Angemeldet als {email}',
+  'settings.access.expires': 'gültig bis {date}',
+  'settings.access.signIn': 'Im Browser anmelden',
+  'settings.access.signingIn': 'Warte auf den Browser…',
+  'settings.access.signOut': 'Abmelden',
+  'settings.access.signedInToast': 'Angemeldet',
+  'settings.access.signedOutToast': 'Abgemeldet',
+  'settings.access.cancelled': 'Anmeldung abgebrochen',
+  'settings.access.failed': 'Anmeldung fehlgeschlagen',
+  'settings.access.noServer': 'Bitte zuerst die Server-Adresse speichern.',
 
   // ── DEFAULTS compliance ──
   'settings.compliance.section': 'Prüfung: DEFAULTS.md',

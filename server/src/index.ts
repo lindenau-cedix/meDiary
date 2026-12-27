@@ -13,6 +13,7 @@ import { assessmentsRouter } from './routes/assessments.js';
 import { defaultsRouter } from './routes/defaults.js';
 import { diaryRouter } from './routes/diary.js';
 import { metaRouter } from './routes/meta.js';
+import { authRouter } from './routes/auth.js';
 import { habitRouter } from './routes/habit.js';
 import { dreamsRouter } from './routes/dreams.js';
 import { chatRouter } from './routes/chat.js';
@@ -53,6 +54,7 @@ app.use(express.json({ limit: '1mb' }));
 
 // API
 app.use('/api', metaRouter);
+app.use('/api/auth', authRouter);
 app.use('/api/substances', substancesRouter);
 app.use('/api/intakes', intakesRouter);
 app.use('/api/plan', planRouter);

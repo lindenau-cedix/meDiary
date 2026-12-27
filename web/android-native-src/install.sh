@@ -45,14 +45,20 @@ fi
 
 WIDGET_SRC="$HERE/app/src/main/java/app/mediary/widget"
 BRIDGE_SRC="$HERE/app/src/main/java/app/mediary/bridge"
+AUTH_SRC="$HERE/app/src/main/java/app/mediary/auth"
 DST="$ANDROID_MAIN/java/app/mediary"
 
-mkdir -p "$DST/widget" "$DST/bridge"
+mkdir -p "$DST/widget" "$DST/bridge" "$DST/auth"
 cp "$WIDGET_SRC"/*.kt "$DST/widget/"
 cp "$BRIDGE_SRC"/*.kt "$DST/bridge/"
+cp "$AUTH_SRC"/*.kt "$DST/auth/"
 # The first version sent the intake straight from a broadcast receiver;
 # the dialog replaced it.
 rm -f "$DST/widget/SampleSendReceiver.kt"
+# Our MainActivity registers the app's own Capacitor plugins (the scaffold's
+# empty Java class does not), so it replaces the scaffold's file.
+cp "$HERE/app/src/main/java/app/mediary/MainActivity.kt" "$DST/MainActivity.kt"
+rm -f "$DST/MainActivity.java"
 echo "[widget-install] Kotlin-Quellen kopiert"
 
 # --- 2. XML resources -------------------------------------------------
@@ -157,6 +163,23 @@ for marker, block in entries:
         doc = re.sub(r"\n[ \t]*</application>", "\n" + indented + "    </application>", doc, count=1)
         changed = True
 
+# The Cloudflare Access browser sign-in comes back through this deep link.
+DEEP_LINK = '''        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="mediary" android:host="access-callback" />
+        </intent-filter>
+'''
+if 'android:host="access-callback"' not in doc:
+    # The scaffold writes the activity name relative (".MainActivity").
+    m = re.search(r'<activity\b[^>]*android:name="(?:\.|app\.mediary\.)MainActivity"[^>]*>(.*?)</activity>', doc, re.S)
+    if m:
+        doc = doc[:m.start(1)] + m.group(1).rstrip() + "\n" + DEEP_LINK + doc[m.end(1):]
+        changed = True
+    else:
+        print("[widget-install] WARNUNG: MainActivity nicht gefunden — Deep-Link nicht eingefügt")
+
 if changed:
     p.write_text(doc, encoding="utf-8")
 print("[widget-install] AndroidManifest.xml: " + ("aktualisiert" if changed else "nichts zu tun"))
@@ -207,6 +230,7 @@ if "kotlinOptions" not in doc:
     changes.append("kotlinOptions")
 deps = [
     ("com.squareup.okhttp3:okhttp", '    implementation "com.squareup.okhttp3:okhttp:4.12.0"'),
+    ("androidx.browser:browser", '    implementation "androidx.browser:browser:1.7.0"'),
     ("org.jetbrains.kotlinx:kotlinx-coroutines-android", '    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"'),
     ("org.json:json", '    testImplementation "org.json:json:20240303"'),
 ]
@@ -224,13 +248,14 @@ PYEOF
 
 # --- 6. Unit tests ----------------------------------------------------
 
-TEST_SRC="$HERE/app/src/test/java/app/mediary/widget"
-TEST_DST="$ANDROID/app/src/test/java/app/mediary/widget"
-if [ -d "$TEST_SRC" ]; then
-  mkdir -p "$TEST_DST"
-  cp "$TEST_SRC"/*.kt "$TEST_DST/"
-  echo "[widget-install] Unit-Tests kopiert"
-fi
+for name in widget auth; do
+  test_src="$HERE/app/src/test/java/app/mediary/$name"
+  [ -d "$test_src" ] || continue
+  test_dst="$ANDROID/app/src/test/java/app/mediary/$name"
+  mkdir -p "$test_dst"
+  cp "$test_src"/*.kt "$test_dst/"
+done
+echo "[widget-install] Unit-Tests kopiert"
 
 cat <<'EOF'
 
@@ -243,9 +268,10 @@ cat <<'EOF'
     ANDROID_HOME=/path/to/Sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug
     adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-Auf dem Gerät: App einmal öffnen (Server-Adresse in den Einstellungen setzen,
-hinter Cloudflare Access einmal einloggen), dann Home-Screen → Widgets →
-„meDiary" → 1×1-Kachel auf den Homescreen ziehen, Substanz wählen, speichern.
-Ein Tipp öffnet den Dialog mit Datum/Uhrzeit (jetzt) und Dosierung
-(DEFAULTS.md) — erst „Speichern" legt die Einnahme an.
+Auf dem Gerät: App öffnen, Server-Adresse in den Einstellungen setzen und —
+wenn der Server hinter Cloudflare Access steht — dort „Im Browser anmelden".
+Dann Home-Screen → Widgets → „meDiary" → 1×1-Kachel auf den Homescreen
+ziehen, Substanz wählen, speichern. Ein Tipp öffnet den Dialog mit
+Datum/Uhrzeit (jetzt) und Dosierung (DEFAULTS.md) — erst „Speichern" legt
+die Einnahme an.
 EOF

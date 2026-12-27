@@ -24,9 +24,17 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
           </intent-filter>
+          <!-- install.sh adds this second filter to the same <activity>: the
+               Cloudflare Access browser sign-in returns through the deep link. -->
+          <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="mediary" android:host="access-callback" />
+          </intent-filter>
         </activity>
 
-        ... INSERTED HERE ...
+        ... WIDGET ENTRIES INSERTED HERE ...
 
         <provider .../>
       </application>
