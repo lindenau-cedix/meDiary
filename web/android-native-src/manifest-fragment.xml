@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Fragment für web/android/app/src/main/AndroidManifest.xml.
+  Fragment for web/android/app/src/main/AndroidManifest.xml.
 
-  Wird vom install.sh-Skript per `xmllint`/sed in den
-  <application>-Tag der vom Capacitor-Scaffold generierten
-  AndroidManifest.xml eingefügt. Siehe android-native-src/README.md
-  für die genaue Vorgehensweise.
-
-  Erwarteter Bestandteil der Original-Manifest (von Capacitor):
+  install.sh inserts these entries into the <application> tag of the
+  manifest the Capacitor scaffold generates; see android-native-src/README.md.
+  The expected scaffold:
 
       <application
           android:allowBackup="true"
@@ -29,17 +26,27 @@
           </intent-filter>
         </activity>
 
-        ... HIER WIRD EINGEFÜGT ...
+        ... INSERTED HERE ...
 
         <provider .../>
       </application>
 -->
 <widget-entries>
+    <!-- Started by the system when a widget is placed: picks the substance. -->
     <activity
         android:name="app.mediary.widget.SampleWidgetConfigActivity"
         android:exported="true"
         android:label="@string/widget_config_label"
         android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />
+
+    <!-- Opened by a widget tap: date, time and dosage, then POST /api/intakes. -->
+    <activity
+        android:name="app.mediary.widget.IntakeDialogActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:label="@string/widget_dialog_label"
+        android:theme="@style/Theme.AppCompat.Light.Dialog" />
 
     <receiver
         android:name="app.mediary.widget.SampleWidgetProvider"
@@ -47,7 +54,6 @@
         android:label="@string/widget_label">
         <intent-filter>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            <action android:name="app.mediary.widget.ACTION_SEND_SAMPLE" />
         </intent-filter>
         <meta-data
             android:name="android.appwidget.provider"

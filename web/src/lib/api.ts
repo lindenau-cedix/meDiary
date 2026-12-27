@@ -43,8 +43,9 @@ const API_BASE_KEY = 'mediary.apiBase';
  *
  * Mirroring: on Capacitor platforms the value is also handed to the native
  * `WidgetBridgePlugin` so the Android home-screen widgets (sample widget)
- * know the URL even if the user has never opened the app. In the browser
- * this is a no-op (see `widgetBridge.ts`).
+ * know the URL even if the user has never opened the app (one widget per
+ * substance; a tap opens the native intake dialog). In the browser this is a
+ * no-op (see `widgetBridge.ts`).
  */
 export function getApiBase(): string {
   const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(API_BASE_KEY) : null;

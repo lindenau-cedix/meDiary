@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Configuration activity. Intentionally simple: a vertical LinearLayout,
-  Spinner, EditText, RadioGroup, and Button. The
-  `Theme.AppCompat.Light.DarkActionBar` theme is set in AndroidManifest;
+  Configuration activity: one widget = one substance. Date, time and dosage
+  are asked for later, in the dialog that opens on tap.
+  The `Theme.AppCompat.Light.DarkActionBar` theme is set in AndroidManifest;
   an AppCompat activity expects an AppCompat theme.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -34,68 +34,6 @@
             android:textColor="#AA2222"
             android:visibility="gone"
             android:layout_marginTop="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_config_amount_hint"
-            android:textStyle="bold"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="4dp" />
-
-        <EditText
-            android:id="@+id/edit_amount"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="text"
-            android:imeOptions="actionDone"
-            android:hint="@string/widget_config_amount_example" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_config_slot_hint"
-            android:textStyle="bold"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="4dp" />
-
-        <RadioGroup
-            android:id="@+id/radio_slot"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <RadioButton
-                android:id="@+id/radio_morning"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_slot_morning" />
-
-            <RadioButton
-                android:id="@+id/radio_noon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_slot_noon" />
-
-            <RadioButton
-                android:id="@+id/radio_evening"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_slot_evening" />
-
-            <RadioButton
-                android:id="@+id/radio_night"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_slot_night" />
-
-            <RadioButton
-                android:id="@+id/radio_now"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="@string/widget_slot_now" />
-        </RadioGroup>
 
         <Button
             android:id="@+id/btn_save"

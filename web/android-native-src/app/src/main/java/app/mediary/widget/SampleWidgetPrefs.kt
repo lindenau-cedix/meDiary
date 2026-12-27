@@ -3,10 +3,10 @@ package app.mediary.widget
 import android.content.Context
 
 /**
- * SharedPreferences schema for the meDiary sample widgets.
+ * SharedPreferences schema for the meDiary substance widgets.
  *
- * Five values are stored for each widget instance (Android app-widget ID),
- * plus an app-global apiBase key mirrored by the WebView at startup (see
+ * One binding is stored per widget instance (Android app-widget ID), plus an
+ * app-global apiBase key mirrored by the WebView at startup (see
  * `app.mediary.bridge.WidgetBridgePlugin`).
  *
  * File: `mediary_widgets` (MODE_PRIVATE). Resetting app data removes all widget
@@ -18,16 +18,16 @@ object SampleWidgetPrefs {
     private const val KEY_API_BASE = "apiBase"
 
     /**
-     * A widget binding. `colorHex` is the substance color returned by
-     * `GET /api/substances`; if it is null or empty, the provider falls back
-     * to the slot color from `colors.xml`.
+     * A widget binding: one substance per widget.
+     *
+     * [defaultDose] is the dose from DEFAULTS.md at the time of the last
+     * sync. The dialog refreshes it from the API when it opens and falls
+     * back to this value when the server cannot be reached.
      */
     data class Binding(
         val substanceId: Long,
         val substanceName: String,
-        val amount: String?,
-        /** "morning" | "noon" | "evening" | "night" | "now" */
-        val slot: String,
+        val defaultDose: String?,
         val colorHex: String?,
     )
 
@@ -37,8 +37,7 @@ object SampleWidgetPrefs {
         open(ctx).edit().apply {
             putLong("$widgetId.substanceId", b.substanceId)
             putString("$widgetId.substanceName", b.substanceName)
-            putString("$widgetId.amount", b.amount)
-            putString("$widgetId.slot", b.slot)
+            putString("$widgetId.defaultDose", b.defaultDose)
             putString("$widgetId.colorHex", b.colorHex)
             apply()
         }
@@ -50,18 +49,21 @@ object SampleWidgetPrefs {
         return Binding(
             substanceId = p.getLong("$widgetId.substanceId", 0L),
             substanceName = name,
-            amount = p.getString("$widgetId.amount", null),
-            slot = p.getString("$widgetId.slot", "now") ?: "now",
+            defaultDose = p.getString("$widgetId.defaultDose", null),
             colorHex = p.getString("$widgetId.colorHex", null),
         )
+    }
+
+    /** Stores a freshly fetched DEFAULTS.md dose for the widget's substance. */
+    fun updateDefaultDose(ctx: Context, widgetId: Int, defaultDose: String?) {
+        open(ctx).edit().putString("$widgetId.defaultDose", defaultDose).apply()
     }
 
     fun delete(ctx: Context, widgetId: Int) {
         open(ctx).edit()
             .remove("$widgetId.substanceId")
             .remove("$widgetId.substanceName")
-            .remove("$widgetId.amount")
-            .remove("$widgetId.slot")
+            .remove("$widgetId.defaultDose")
             .remove("$widgetId.colorHex")
             .apply()
     }

@@ -1,37 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Additions for the meDiary sample widget.
+  Strings for the meDiary substance widgets.
 
-  This file is intended as an additive resource file—the existing Capacitor
-  scaffold already creates a strings.xml. The install script merges these
-  <string> entries into the existing file (see android-native-src/install.sh).
+  This file is additive: the Capacitor scaffold already creates a
+  strings.xml, and install.sh merges the `widget_*` entries into it. The
+  German file (values-de/strings.xml) is copied as a whole.
 -->
 <resources>
-    <string name="widget_label">meDiary Sample</string>
-    <string name="widget_config_label">Choose sample</string>
-    <string name="widget_config_title">Which sample?</string>
+    <string name="widget_label">meDiary</string>
+    <string name="widget_config_label">Choose substance</string>
+    <string name="widget_config_title">Which substance?</string>
     <string name="widget_config_substance_hint">Substance</string>
-    <string name="widget_config_amount_hint">Amount (optional)</string>
-    <string name="widget_config_amount_example">e.g. 50 mg</string>
-    <string name="widget_config_slot_hint">Time of day</string>
     <string name="widget_config_save">Add widget</string>
     <string name="widget_config_no_api_base">Open the meDiary app first so the server address can be set.</string>
     <string name="widget_config_loading">Loading substances…</string>
     <string name="widget_config_load_failed">Could not load substances. Check your connection.</string>
     <string name="widget_config_pick_substance">Choose a substance.</string>
 
-    <string name="widget_toast_success">Recorded: %1$s</string>
+    <string name="widget_dialog_label">Log intake</string>
+    <string name="widget_dialog_date">Date</string>
+    <string name="widget_dialog_time">Time</string>
+    <string name="widget_dialog_amount">Dosage</string>
+    <string name="widget_dialog_amount_example">e.g. 50 mg</string>
+    <string name="widget_dialog_save">Save</string>
+    <string name="widget_dialog_cancel">Cancel</string>
+    <string name="widget_dialog_saving">Saving…</string>
+
+    <string name="widget_toast_success">Saved: %1$s</string>
     <string name="widget_toast_offline">Server unavailable</string>
     <string name="widget_toast_unauth">Open the app (login expired)</string>
     <string name="widget_toast_no_api_base">Open the meDiary app first</string>
     <string name="widget_toast_unknown">Error: %1$s</string>
     <string name="widget_toast_no_widget_id">No widget ID</string>
     <string name="widget_toast_no_binding">No widget configuration</string>
-    <string name="widget_toast_default_intake">Intake</string>
-
-    <string name="widget_slot_morning">Morning (08:00)</string>
-    <string name="widget_slot_noon">Noon (13:00)</string>
-    <string name="widget_slot_evening">Evening (19:00)</string>
-    <string name="widget_slot_night">Night (22:30)</string>
-    <string name="widget_slot_now">Now (current time)</string>
+    <string name="widget_toast_default_intake">default dose</string>
 </resources>

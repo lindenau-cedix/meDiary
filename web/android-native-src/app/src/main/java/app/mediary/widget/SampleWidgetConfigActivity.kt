@@ -6,8 +6,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.EditText
-import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -24,12 +22,9 @@ import kotlinx.coroutines.withContext
  * Konfigurations-Activity, die der System-Widget-Picker beim Platzieren
  * (oder per Long-Press → "Konfigurieren") startet.
  *
- * Felder:
- *  - Substanz-Spinner (gefüllt aus `GET /api/substances`; blockiert das
- *    Speichern, solange leer).
- *  - Menge (`EditText`, optional — leer = DEFAULTS-Standarddosis).
- *  - Tageszeit-Slot (`RadioGroup`: Morgens / Mittags / Abends / Nachts /
- *    Jetzt).
+ * Ein Widget gehört genau einer Substanz: der Spinner (gefüllt aus
+ * `GET /api/substances`) entscheidet, welche. Datum, Uhrzeit und Dosis
+ * fragt später der Dialog beim Tippen ab.
  *
  * `setResult(RESULT_CANCELED)` in `onCreate` sorgt dafür, dass das
  * System die unkonfigurierte Widget-Instanz wieder entfernt, falls der
@@ -39,10 +34,8 @@ class SampleWidgetConfigActivity : AppCompatActivity() {
 
     private var widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var substances: List<ApiClient.Substance> = emptyList()
+    private var substances: List<IntakeDraft.Substance> = emptyList()
     private lateinit var spinner: Spinner
-    private lateinit var amountField: EditText
-    private lateinit var slotGroup: RadioGroup
     private lateinit var statusLine: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,27 +57,11 @@ class SampleWidgetConfigActivity : AppCompatActivity() {
         }
 
         spinner = findViewById(R.id.spinner_substance)
-        amountField = findViewById(R.id.edit_amount)
-        slotGroup = findViewById(R.id.radio_slot)
         statusLine = findViewById(R.id.text_status)
 
         findViewById<Button>(R.id.btn_save).setOnClickListener { onSave() }
 
-        prefillFromExistingBinding()
         loadSubstances()
-    }
-
-    private fun prefillFromExistingBinding() {
-        val existing = SampleWidgetPrefs.read(this, widgetId) ?: return
-        amountField.setText(existing.amount.orEmpty())
-        when (existing.slot) {
-            "morning" -> slotGroup.check(R.id.radio_morning)
-            "noon"    -> slotGroup.check(R.id.radio_noon)
-            "evening" -> slotGroup.check(R.id.radio_evening)
-            "night"   -> slotGroup.check(R.id.radio_night)
-            else      -> slotGroup.check(R.id.radio_now)
-        }
-        // Substanz-Index wird in `loadSubstances` gesetzt, sobald die Liste da ist.
     }
 
     private fun loadSubstances() {
@@ -121,10 +98,6 @@ class SampleWidgetConfigActivity : AppCompatActivity() {
                 loaded.indexOfFirst { it.id == ex.substanceId }.takeIf { it >= 0 }
             } ?: 0
             spinner.setSelection(pickIdx)
-            // Default-Menge aus Substanz, falls EditText noch leer.
-            if (amountField.text.isNullOrBlank()) {
-                loaded.getOrNull(pickIdx)?.defaultDose?.let { amountField.setText(it) }
-            }
         }
     }
 
@@ -134,22 +107,13 @@ class SampleWidgetConfigActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.widget_config_pick_substance, Toast.LENGTH_SHORT).show()
             return
         }
-        val amount = amountField.text.toString().trim().ifEmpty { null }
-        val slot = when (slotGroup.checkedRadioButtonId) {
-            R.id.radio_morning -> "morning"
-            R.id.radio_noon    -> "noon"
-            R.id.radio_evening -> "evening"
-            R.id.radio_night   -> "night"
-            else               -> "now"
-        }
         SampleWidgetPrefs.write(
             this,
             widgetId,
             SampleWidgetPrefs.Binding(
                 substanceId = selected.id,
                 substanceName = selected.name,
-                amount = amount,
-                slot = slot,
+                defaultDose = selected.defaultDose,
                 colorHex = selected.colorHex,
             ),
         )

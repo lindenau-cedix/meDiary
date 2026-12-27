@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Provider metadata for the 1×1 “meDiary Sample” home-screen widget.
+  Provider metadata for the 1×1 meDiary home-screen widget (one widget per
+  substance).
 
   A 1×1 cell means minWidth/minHeight must be considerably smaller than a
   typical launcher cell (~70dp), so the picker occupies exactly one cell.
@@ -10,7 +11,7 @@
 
   updatePeriodMillis = 0 means there is no automatic refresh loop. The widget
   renders only when needed (onUpdate after adding, onAppWidgetOptionsChanged,
-  or after a configuration change via `SampleWidgetProvider.updateAppWidget`).
+  or after a change via `SampleWidgetProvider.updateAppWidget`).
 
   `configure` launches `SampleWidgetConfigActivity` as the first placement
   step—the system creates the widget only AFTER the activity returns RESULT_OK.

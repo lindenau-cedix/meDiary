@@ -1,9 +1,10 @@
-# meDiary-Sample-Widget — native Android-Quelldateien
+# meDiary-Widgets — native Android-Quuelldateien
 
-Dieses Verzeichnis enthält die nativen Quellen für das 1×1-Home-Screen-Widget
-„meDiary-Sample". Bei Tap wird eine vorkonfigurierte Einnahme per
-`POST /api/intakes` an die laufende meDiary-API geschickt und ein
-Toast zeigt das Ergebnis.
+Dieses Verzeichnis enthält die nativen Quellen für die 1×1-Home-Screen-Widgets
+von meDiary. **Ein Widget gehört genau einer Substanz.** Ein Tipp öffnet einen
+Dialog mit Datum und Uhrzeit (beides auf „jetzt" voreingestellt) und der
+Dosierung (aus DEFAULTS.md voreingestellt, frei editierbar). Erst „Speichern"
+legt die Einnahme per `POST /api/intakes` an; ein Toast zeigt das Ergebnis.
 
 **Wichtig:** Diese Dateien werden NICHT direkt von Capacitor verwendet.
 Capacitor weiß nichts von einem Android-Widget — der Capacitor-Scaffold
@@ -15,63 +16,75 @@ Widget-Klassen müssen in `web/android/app/src/main/` ergänzt werden,
 
 | Pfad | Zweck |
 |---|---|
-| `app/src/main/java/app/mediary/widget/SampleWidgetPrefs.kt` | SharedPreferences-Schema |
+| `app/src/main/java/app/mediary/widget/IntakeDraft.kt` | Reine Logik: Zeitstempel, Request-Body, Substanz-Liste (ohne Android-Typen, unit-testbar) |
 | `app/src/main/java/app/mediary/widget/ApiClient.kt` | OkHttp-Wrapper (POST /api/intakes, GET /api/substances) |
-| `app/src/main/java/app/mediary/widget/SampleWidgetProvider.kt` | AppWidgetProvider (RemoteViews + Tap-PendingIntent) |
-| `app/src/main/java/app/mediary/widget/SampleWidgetConfigActivity.kt` | Konfigurations-Dialog (Spinner, Menge, Slot) |
-| `app/src/main/java/app/mediary/widget/SampleSendReceiver.kt` | BroadcastReceiver, der den POST macht + Toast zeigt |
+| `app/src/main/java/app/mediary/widget/SampleWidgetPrefs.kt` | SharedPreferences-Schema (eine Bindung pro Widget-ID) |
+| `app/src/main/java/app/mediary/widget/SampleWidgetProvider.kt` | AppWidgetProvider (RemoteViews + Tap-PendingIntent auf den Dialog) |
+| `app/src/main/java/app/mediary/widget/SampleWidgetConfigActivity.kt` | Konfigurations-Dialog beim Platzieren (Substanz wählen) |
+| `app/src/main/java/app/mediary/widget/IntakeDialogActivity.kt` | Dialog beim Tipp: Datum, Uhrzeit, Dosierung, Speichern |
 | `app/src/main/java/app/mediary/bridge/WidgetBridgePlugin.kt` | Capacitor-Plugin, das die API-URL aus dem WebView in die Prefs spiegelt |
+| `app/src/test/java/app/mediary/widget/IntakeDraftTest.kt` | JVM-Unit-Tests für `IntakeDraft` |
 | `app/src/main/res/xml/sample_widget_info.xml` | AppWidgetProvider-Metadaten (1×1, Konfig-Activity) |
-| `app/src/main/res/layout/widget_sample.xml` | RemoteViews-Layout (Substanzname + Menge) |
-| `app/src/main/res/layout/activity_widget_config.xml` | Config-Activity-Layout (Spinner, EditText, RadioGroup) |
+| `app/src/main/res/layout/widget_sample.xml` | RemoteViews-Layout (Substanzname + Dosis) |
+| `app/src/main/res/layout/activity_widget_config.xml` | Config-Activity-Layout (Spinner) |
+| `app/src/main/res/layout/activity_intake_dialog.xml` | Dialog-Layout (Datum, Uhrzeit, Dosierung) |
 | `app/src/main/res/drawable/widget_background.xml` | Rounded-Background-Form (Farbe zur Laufzeit) |
 | `app/src/main/res/drawable/widget_preview.xml` | Vektor-Vorschaubild für den Widget-Picker |
-| `app/src/main/res/values/strings.xml` | Widget-Strings (Toasts, Labels, Slot-Namen) |
-| `app/src/main/res/values/colors.xml` | Slot-Farben (morning/noon/evening/night/now) |
+| `app/src/main/res/values/strings.xml`, `values-de/strings.xml` | Widget-Strings (EN/DE) |
+| `app/src/main/res/values/colors.xml` | Fallback-Farbe, wenn die Substanz keine hat |
 | `manifest-fragment.xml` | Dokumentation der AndroidManifest-Einträge |
 | `install.sh` | Idempotentes Kopier- + Merge-Skript |
+
+Die Klassennamen (`SampleWidget*`) stammen aus der ersten Version und wurden
+beibehalten, damit bereits gemergte Android-Projekte nicht zerbrechen.
+
+## Ablauf
+
+1. **Platzieren:** Home-Screen → Widgets → „meDiary" → Kachel auf den
+   Home-Screen ziehen. Die Config-Activity fragt nach der Substanz
+   (`GET /api/substances`, zeigt Name + Standarddosis).
+2. **Tipp auf das Widget:** `IntakeDialogActivity` öffnet sich mit
+   - Datum = heute, Uhrzeit = jetzt (je ein Button öffnet den System-Picker),
+   - Dosierung = `defaultDose` der Substanz aus DEFAULTS.md. Der Dialog
+     aktualisiert sie beim Öffnen aus der API; ist der Server nicht
+     erreichbar, bleibt der zuletzt bekannte Wert stehen. Wer den Wert schon
+     angefasst hat, bekommt ihn nicht mehr überschrieben.
+3. **Speichern:** `POST /api/intakes` mit `{ substanceId, amount, takenAt }`.
+   `takenAt` ist lokale Wanduhrzeit (`YYYY-MM-DDTHH:mm:ss`), Sekunden 00.
+   Ein geleertes Dosis-Feld sendet `null` — dann greift serverseitig
+   DEFAULTS.md. `Mit:`-Begleitsubstanzen werden wie in der App miterfasst.
 
 ## Install-Schritte (einmalig pro Maschine, danach Sync)
 
 ```bash
-# 1. Web-Deps installieren (falls noch nicht geschehen)
-cd /var/lib/coding-dashboard/projects/mediary/web
+cd web
 npm install
-
-# 2. Android-Plattform anlegen (einmalig pro Projekt)
-npx cap add android                 # oder: npm run cap:android
-
-# 3. Native Widget-Quellen ins Android-Projekt mergen
+npx cap add android                 # einmalig pro Projekt (oder: npm run cap:android)
 ./android-native-src/install.sh     # idempotent — mehrfach laufen ok
-
-# 4. Web bauen + synchronisieren
 npm run build
-npm run cap:sync                    # kopiert dist/ nach android/
-
-# 5. APK bauen
+npm run cap:sync
 cd android
-ANDROID_HOME=/path/to/Android/Sdk ./gradlew assembleDebug
-
-# 6. Installieren
+ANDROID_HOME=/path/to/Android/Sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Das `install.sh` macht Folgendes (idempotent):
+Das `install.sh` macht Folgendes (idempotent, auch auf einem schon gepatchten
+Projekt):
 
-1. Kopiert die fünf Kotlin-Dateien nach `web/android/app/src/main/java/app/mediary/widget/`
-   und das Bridge-Plugin nach `…/java/app/mediary/bridge/`.
-2. Kopiert die XML-Ressourcen (`sample_widget_info.xml`,
-   `widget_sample.xml`, `activity_widget_config.xml`,
-   `widget_background.xml`, `widget_preview.xml`).
-3. Merged `widget_*`-Einträge aus den mitgelieferten `strings.xml`/
-   `colors.xml` in die vom Capacitor-Scaffold generierten Dateien
-   (Duplikate werden herausgefiltert).
-4. Fügt `<activity>` + `<receiver>` in `AndroidManifest.xml` ein —
-   direkt vor `</application>`, **nach** dem bestehenden
-   `<activity android:name=".MainActivity" …>`-Block.
-5. Ergänzt `androidx.appcompat:appcompat:1.7.0` und
-   `com.squareup.okhttp3:okhttp:4.12.0` in `app/build.gradle` (nur
-   falls noch nicht vorhanden).
+1. Kopiert die Kotlin-Dateien nach `web/android/app/src/main/java/app/mediary/widget/`
+   und das Bridge-Plugin nach `…/java/app/mediary/bridge/`; entfernt die
+   `SampleSendReceiver.kt` der ersten Version.
+2. Kopiert die XML-Ressourcen (inkl. `values-de/strings.xml`).
+3. Ersetzt alle `widget_*`-Einträge in `values/strings.xml` und
+   `values/colors.xml` durch die aktuellen (alte Werte werden entfernt).
+4. Fügt Config-Activity, Dialog-Activity und Provider-Receiver in
+   `AndroidManifest.xml` ein und entfernt die `ACTION_SEND_SAMPLE`-Action
+   der ersten Version.
+5. Ergänzt im Root-`build.gradle` das Kotlin-Plugin (1.9.10), in
+   `app/build.gradle` das Plugin selbst, `kotlinOptions.jvmTarget = 17`
+   (passend zu Capacitors Java-17) sowie OkHttp, kotlinx-coroutines und
+   `org.json` für die Unit-Tests — jeweils nur, wenn noch nicht vorhanden.
+6. Kopiert die Unit-Tests nach `web/android/app/src/test/java/app/mediary/widget/`.
 
 ## JS-Bridge
 
@@ -96,25 +109,23 @@ Damit funktioniert das Widget sowohl:
   /api/intakes` ist ohnehin offen), als auch
 - hinter Cloudflare Access (Cookie aus dem WebView wird mitgeschickt).
 
-Bei `401` öffnet das Widget die App (`MainActivity`), damit der
+Bei `401` öffnet der Dialog die App (`MainActivity`), damit der
 WebView den CF-Cookie erneuern kann. Lokale Deployments sehen diesen
 Pfad nie.
 
 ## Endpoint-Wahl: `POST /api/intakes` (nicht `/text`)
 
 Pro Widget wird genau **eine** Substanz gebunden — der `/text`-Endpunkt
-löst mehrzeiliges Freitext-Parsing aus, das für Single-Substance-Taps
+löst mehrzeiliges Freitext-Parsing aus, das für Single-Substance-Einträge
 unnötig ist. Wichtiger: `POST /api/intakes` ist **nicht** hinter
 `requireCloudflareAccess` (nur `/text` ist es). Der Server löst
 `Mit:`-Begleitsubstanzen und DEFAULTS-Standarddosis genauso auf wie der
 in-app `submitInstant`-Button.
 
-## Bekannte Limitationen (v1)
+## Bekannte Limitationen
 
-- **Single-Substance pro Widget.** Multi-Substance-Zeilen
-  (`Quetiapin 50 mg, Pregabalin 100 mg`) brauchen zwei Widgets
-  nebeneinander. `POST /api/intakes/text` (mit CF-Access-Auth)
-  bleibt für v2 reserviert.
+- **Kein Offline-Puffer.** Ohne Verbindung zum Server zeigt der Dialog
+  einen Fehler; die Einnahme wird nicht zwischengespeichert.
 - **App muss einmal offen gewesen sein**, damit das Widget die
   API-Base kennt. Vorher blockiert die Config-Activity das
   Speichern mit einem Hinweis.
@@ -126,3 +137,5 @@ in-app `submitInstant`-Button.
   (`QuickEntryScreen.tsx`) ist die einzige Korrektur bei einem
   Mistap. Wird der verpasst, bleibt der Eintrag stehen (löschbar
   über die Verlauf-Liste).
+- **Zeitzone.** `takenAt` ist die Wanduhrzeit des Geräts; der Server
+  speichert sie unverändert (er erwartet Europe/Berlin).

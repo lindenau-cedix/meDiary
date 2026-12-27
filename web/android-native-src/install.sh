@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# install.sh — kopiert die meDiary-Sample-Widget-Quellen aus
-# web/android-native-src/ in das vom Capacitor-Scaffold angelegte
-# web/android/-Projekt.
+# install.sh — merges the native meDiary widget sources from
+# web/android-native-src/ into the Capacitor Android project (web/android).
 #
-# Voraussetzungen:
-#   1. `npm install` in web/ wurde ausgeführt
-#   2. `npx cap add android` (oder `npm run cap:android`) wurde
-#      ausgeführt — web/android/app/src/main/ existiert
-#   3. ANDROID_HOME ist gesetzt (für späteres gradlew assembleDebug)
+# Prerequisites:
+#   1. `npm install` in web/ has run
+#   2. `npx cap add android` (or `npm run cap:android`) has run —
+#      web/android/app/src/main/ exists
+#   3. ANDROID_HOME is set (for the later `gradlew assembleDebug`)
 #
-# Dieses Skript ist idempotent: es kann gefahrlos mehrfach laufen.
+# The script is idempotent: it can run any number of times, on a fresh
+# scaffold and on one that an earlier version already patched.
 
 set -euo pipefail
 
-# vom Skript-Verzeichnis aus auflösen
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WEB="$(cd "$HERE/.." && pwd)"
-ANDROID_MAIN="$WEB/android/app/src/main"
+ANDROID="$WEB/android"
+ANDROID_MAIN="$ANDROID/app/src/main"
 
-# --- Sanity-Checks --------------------------------------------------
+# --- Sanity checks --------------------------------------------------
 
 if [ ! -d "$ANDROID_MAIN" ]; then
   cat <<EOF >&2
@@ -29,7 +29,6 @@ Bitte zuerst die Android-Plattform anlegen:
     cd $WEB
     npm install
     npx cap add android          # oder: npm run cap:android
-    npx cap sync android
 
 Danach dieses Skript erneut laufen lassen.
 EOF
@@ -42,182 +41,195 @@ if [ ! -f "$MANIFEST" ]; then
   exit 1
 fi
 
-# --- 1. Kotlin- und Bridge-Plugin-Quellen kopieren ------------------
+# --- 1. Kotlin sources (widget + Capacitor bridge plugin) ------------
 
 WIDGET_SRC="$HERE/app/src/main/java/app/mediary/widget"
 BRIDGE_SRC="$HERE/app/src/main/java/app/mediary/bridge"
 DST="$ANDROID_MAIN/java/app/mediary"
 
 mkdir -p "$DST/widget" "$DST/bridge"
-cp -v "$WIDGET_SRC"/*.kt "$DST/widget/"
-cp -v "$BRIDGE_SRC"/*.kt "$DST/bridge/"
+cp "$WIDGET_SRC"/*.kt "$DST/widget/"
+cp "$BRIDGE_SRC"/*.kt "$DST/bridge/"
+# The first version sent the intake straight from a broadcast receiver;
+# the dialog replaced it.
+rm -f "$DST/widget/SampleSendReceiver.kt"
+echo "[widget-install] Kotlin-Quellen kopiert"
 
-# --- 2. XML-Ressourcen kopieren -------------------------------------
+# --- 2. XML resources -------------------------------------------------
 
-cp -v "$HERE/app/src/main/res/xml/sample_widget_info.xml" \
-      "$ANDROID_MAIN/res/xml/"
+mkdir -p "$ANDROID_MAIN/res/xml" "$ANDROID_MAIN/res/layout" \
+         "$ANDROID_MAIN/res/drawable" "$ANDROID_MAIN/res/values-de"
+cp "$HERE/app/src/main/res/xml/sample_widget_info.xml" "$ANDROID_MAIN/res/xml/"
+cp "$HERE/app/src/main/res/layout/widget_sample.xml" "$ANDROID_MAIN/res/layout/"
+cp "$HERE/app/src/main/res/layout/activity_widget_config.xml" "$ANDROID_MAIN/res/layout/"
+cp "$HERE/app/src/main/res/layout/activity_intake_dialog.xml" "$ANDROID_MAIN/res/layout/"
+cp "$HERE/app/src/main/res/drawable/widget_background.xml" "$ANDROID_MAIN/res/drawable/"
+cp "$HERE/app/src/main/res/drawable/widget_preview.xml" "$ANDROID_MAIN/res/drawable/"
+# Standalone file: only widget strings, so it is copied as a whole.
+cp "$HERE/app/src/main/res/values-de/strings.xml" "$ANDROID_MAIN/res/values-de/strings.xml"
+echo "[widget-install] XML-Ressourcen kopiert"
 
-cp -v "$HERE/app/src/main/res/layout/widget_sample.xml" \
-      "$ANDROID_MAIN/res/layout/"
-cp -v "$HERE/app/src/main/res/layout/activity_widget_config.xml" \
-      "$ANDROID_MAIN/res/layout/"
+# --- 3. strings.xml / colors.xml: widget_* entries replace ------------
 
-cp -v "$HERE/app/src/main/res/drawable/widget_background.xml" \
-      "$ANDROID_MAIN/res/drawable/"
-cp -v "$HERE/app/src/main/res/drawable/widget_preview.xml" \
-      "$ANDROID_MAIN/res/drawable/"
-
-# --- 3. strings.xml / colors.xml mergen -----------------------------
-
-# strings.xml: alle <string name="widget_*"> Einträge aus unserer Datei
-# in die bestehende strings.xml übernehmen. Wir parsen nur die
-# <string>-Knoten und schreiben sie ans Ende des Wurzel-<resources>-Tags
-# der Zieldatei — robust gegen Mehrfachausführung, da wir die Namen
-# filtern.
-
-SRC_STRINGS="$HERE/app/src/main/res/values/strings.xml"
-DST_STRINGS="$ANDROID_MAIN/res/values/strings.xml"
-
-if [ -f "$DST_STRINGS" ]; then
-  python3 - "$SRC_STRINGS" "$DST_STRINGS" <<'PYEOF'
+merge_resources() {
+  python3 - "$1" "$2" "$3" <<'PYEOF'
 import sys, re, pathlib
-src, dst = sys.argv[1], sys.argv[2]
+src, dst, tag = sys.argv[1], sys.argv[2], sys.argv[3]
 src_doc = pathlib.Path(src).read_text(encoding="utf-8")
-dst_doc = pathlib.Path(dst).read_text(encoding="utf-8")
-# Bestehende widget_*-Namen rauswerfen, damit wir nicht duplizieren.
-existing = set(re.findall(r'<string\s+name="(widget_[^"]+)"', dst_doc))
-new_lines = []
-for m in re.finditer(r'<string\s+name="(widget_[^"]+)"[^>]*>.*?</string>', src_doc, re.S):
+dst_path = pathlib.Path(dst)
+dst_doc = dst_path.read_text(encoding="utf-8") if dst_path.exists() else "<resources>\n</resources>\n"
+pattern = re.compile(r'[ \t]*<%s\s+name="(widget_[^"]+)"[^>]*>.*?</%s>[ \t]*\n?' % (tag, tag), re.S)
+# Drop whatever widget_* entries the destination has (ours or from an
+# earlier version), then add the current ones — so values stay in sync.
+dst_doc = pattern.sub("", dst_doc)
+entries, seen = [], set()
+for m in pattern.finditer(src_doc):
     name = m.group(1)
-    if name in existing: continue
-    new_lines.append("    " + m.group(0).replace("\n", " ").strip())
-if new_lines:
-    insertion = "\n".join(new_lines) + "\n"
-    if "</resources>" in dst_doc:
-        dst_doc = dst_doc.replace("</resources>", insertion + "</resources>")
-    else:
-        dst_doc += "\n" + insertion
-    pathlib.Path(dst).write_text(dst_doc, encoding="utf-8")
-    print(f"[widget-install] strings.xml: {len(new_lines)} widget_*-Strings ergänzt")
-else:
-    print("[widget-install] strings.xml: nichts zu tun")
+    if name in seen:
+        continue
+    seen.add(name)
+    entries.append("    " + re.sub(r"\s*\n\s*", " ", m.group(0).strip()))
+if entries:
+    dst_doc = dst_doc.replace("</resources>", "\n".join(entries) + "\n</resources>", 1)
+dst_path.parent.mkdir(parents=True, exist_ok=True)
+dst_path.write_text(dst_doc, encoding="utf-8")
+print(f"[widget-install] {dst_path.parent.name}/{dst_path.name}: {len(entries)} widget_*-Einträge gesetzt")
 PYEOF
-else
-  echo "[widget-install] FEHLER: $DST_STRINGS fehlt — wurde Capacitor-Scaffold korrekt generiert?" >&2
-  exit 1
-fi
+}
 
-# colors.xml: gleiche Logik.
-SRC_COLORS="$HERE/app/src/main/res/values/colors.xml"
-DST_COLORS="$ANDROID_MAIN/res/values/colors.xml"
+merge_resources "$HERE/app/src/main/res/values/strings.xml" "$ANDROID_MAIN/res/values/strings.xml" string
+merge_resources "$HERE/app/src/main/res/values/colors.xml" "$ANDROID_MAIN/res/values/colors.xml" color
 
-if [ -f "$DST_COLORS" ]; then
-  python3 - "$SRC_COLORS" "$DST_COLORS" <<'PYEOF'
-import sys, re, pathlib
-src, dst = sys.argv[1], sys.argv[2]
-src_doc = pathlib.Path(src).read_text(encoding="utf-8")
-dst_doc = pathlib.Path(dst).read_text(encoding="utf-8")
-existing = set(re.findall(r'<color\s+name="(widget_[^"]+)"', dst_doc))
-new_lines = []
-for m in re.finditer(r'<color\s+name="(widget_[^"]+)"[^>]*>.*?</color>', src_doc, re.S):
-    name = m.group(1)
-    if name in existing: continue
-    new_lines.append("    " + m.group(0).replace("\n", " ").strip())
-if new_lines:
-    insertion = "\n".join(new_lines) + "\n"
-    if "</resources>" in dst_doc:
-        dst_doc = dst_doc.replace("</resources>", insertion + "</resources>")
-    else:
-        dst_doc += "\n" + insertion
-    pathlib.Path(dst).write_text(dst_doc, encoding="utf-8")
-    print(f"[widget-install] colors.xml: {len(new_lines)} widget_*-Farben ergänzt")
-else:
-    print("[widget-install] colors.xml: nichts zu tun")
-PYEOF
-else
-  echo "[widget-install] FEHLER: $DST_COLORS fehlt." >&2
-  exit 1
-fi
-
-# --- 4. AndroidManifest.xml: Widget-Entries mergen ------------------
+# --- 4. AndroidManifest.xml: activities + provider receiver -----------
 
 python3 - "$MANIFEST" <<'PYEOF'
 import sys, re, pathlib
-manifest = sys.argv[1]
-doc = pathlib.Path(manifest).read_text(encoding="utf-8")
-
-activity = (
-    '    <activity\n'
-    '        android:name="app.mediary.widget.SampleWidgetConfigActivity"\n'
-    '        android:exported="true"\n'
-    '        android:label="@string/widget_config_label"\n'
-    '        android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />\n'
-)
-receiver = (
-    '    <receiver\n'
-    '        android:name="app.mediary.widget.SampleWidgetProvider"\n'
-    '        android:exported="true"\n'
-    '        android:label="@string/widget_label">\n'
-    '        <intent-filter>\n'
-    '            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
-    '            <action android:name="app.mediary.widget.ACTION_SEND_SAMPLE" />\n'
-    '        </intent-filter>\n'
-    '        <meta-data\n'
-    '            android:name="android.appwidget.provider"\n'
-    '            android:resource="@xml/sample_widget_info" />\n'
-    '    </receiver>\n'
-)
-
-changed = False
-if 'app.mediary.widget.SampleWidgetConfigActivity' not in doc:
-    # Einfügen direkt vor </application>. Wenn ein </activity> der
-    # MainActivity direkt davor steht, dazwischen ein Leerzeile.
-    doc = doc.replace("</application>", activity + receiver + "</application>", 1)
-    changed = True
-
-if changed:
-    pathlib.Path(manifest).write_text(doc, encoding="utf-8")
-    print("[widget-install] AndroidManifest.xml: Config-Activity + Provider-Receiver eingefügt")
-else:
-    print("[widget-install] AndroidManifest.xml: nichts zu tun (bereits gemergt)")
-PYEOF
-
-# --- 5. build.gradle: androidx.appcompat + OkHttp prüfen ------------
-
-BUILD_GRADLE="$ANDROID_MAIN/../build.gradle"
-if [ ! -f "$BUILD_GRADLE" ]; then
-  BUILD_GRADLE="$ANDROID_MAIN/build.gradle"
-fi
-if [ -f "$BUILD_GRADLE" ]; then
-  python3 - "$BUILD_GRADLE" <<'PYEOF'
-import sys, re, pathlib
 p = pathlib.Path(sys.argv[1])
 doc = p.read_text(encoding="utf-8")
-changes = []
+changed = False
 
-if "androidx.appcompat:appcompat" not in doc:
-    insertion = '    implementation "androidx.appcompat:appcompat:1.7.0"\n'
-    if "dependencies {" in doc:
-        doc = doc.replace("dependencies {", "dependencies {\n" + insertion, 1)
-    else:
-        # Fallback: einfach ans Ende hängen.
-        doc = doc.rstrip() + "\n\ndependencies {\n" + insertion + "}\n"
-    changes.append("androidx.appcompat")
+# The send receiver of the first version is gone.
+doc2 = re.sub(r'\n\s*<action android:name="app\.mediary\.widget\.ACTION_SEND_SAMPLE"\s*/>', '', doc)
+if doc2 != doc:
+    doc, changed = doc2, True
 
-if "com.squareup.okhttp3:okhttp" not in doc:
-    insertion = '    implementation "com.squareup.okhttp3:okhttp:4.12.0"\n'
-    if "dependencies {" in doc:
-        doc = doc.replace("dependencies {", "dependencies {\n" + insertion, 1)
-    else:
-        doc = doc.rstrip() + "\n\ndependencies {\n" + insertion + "}\n"
-    changes.append("okhttp")
+entries = [
+    (
+        "app.mediary.widget.SampleWidgetConfigActivity",
+        """    <activity
+        android:name="app.mediary.widget.SampleWidgetConfigActivity"
+        android:exported="true"
+        android:label="@string/widget_config_label"
+        android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />
+""",
+    ),
+    (
+        "app.mediary.widget.IntakeDialogActivity",
+        """    <activity
+        android:name="app.mediary.widget.IntakeDialogActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:label="@string/widget_dialog_label"
+        android:theme="@style/Theme.AppCompat.Light.Dialog" />
+""",
+    ),
+    (
+        "app.mediary.widget.SampleWidgetProvider",
+        """    <receiver
+        android:name="app.mediary.widget.SampleWidgetProvider"
+        android:exported="true"
+        android:label="@string/widget_label">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/sample_widget_info" />
+    </receiver>
+""",
+    ),
+]
+for marker, block in entries:
+    if marker not in doc:
+        # The scaffold nests <application>'s children at eight spaces; match it.
+        indented = "".join(("    " + line if line.strip() else line) + "\n" for line in block.splitlines())
+        doc = re.sub(r"\n[ \t]*</application>", "\n" + indented + "    </application>", doc, count=1)
+        changed = True
 
-if changes:
+if changed:
     p.write_text(doc, encoding="utf-8")
-    print(f"[widget-install] build.gradle: {', '.join(changes)} ergänzt")
-else:
-    print("[widget-install] build.gradle: nichts zu tun")
+print("[widget-install] AndroidManifest.xml: " + ("aktualisiert" if changed else "nichts zu tun"))
 PYEOF
+
+# --- 5. Gradle: Kotlin plugin, OkHttp, coroutines, org.json (tests) ----
+
+python3 - "$ANDROID/build.gradle" "$ANDROID/app/build.gradle" <<'PYEOF'
+import sys, re, pathlib
+root = pathlib.Path(sys.argv[1])
+app = pathlib.Path(sys.argv[2])
+KOTLIN = "1.9.10"
+
+doc = root.read_text(encoding="utf-8")
+if "kotlin-gradle-plugin" not in doc:
+    m = re.search(r"classpath\s+['\"]com\.android\.tools\.build:gradle:[^'\"]+['\"]", doc)
+    if m:
+        line_start = doc.rfind("\n", 0, m.start()) + 1
+        indent = re.match(r"[ \t]*", doc[line_start:m.start()]).group(0) or "        "
+        doc = doc[:m.end()] + f"\n{indent}classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:{KOTLIN}'" + doc[m.end():]
+    else:
+        doc = (
+            "buildscript {\n"
+            "    repositories { google(); mavenCentral() }\n"
+            f"    dependencies {{ classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:{KOTLIN}' }}\n"
+            "}\n\n" + doc
+        )
+    root.write_text(doc, encoding="utf-8")
+    print("[widget-install] build.gradle (root): Kotlin-Plugin ergänzt")
+
+doc = app.read_text(encoding="utf-8")
+changes = []
+if "org.jetbrains.kotlin.android" not in doc:
+    doc = doc.replace(
+        "apply plugin: 'com.android.application'",
+        "apply plugin: 'com.android.application'\napply plugin: 'org.jetbrains.kotlin.android'",
+        1,
+    )
+    changes.append("Kotlin-Plugin")
+# Java compiles against 17 (capacitor.build.gradle); Kotlin has to match.
+if "kotlinOptions" not in doc:
+    doc = doc.replace(
+        "apply plugin: 'org.jetbrains.kotlin.android'",
+        "apply plugin: 'org.jetbrains.kotlin.android'\n\n"
+        "android {\n    kotlinOptions {\n        jvmTarget = '17'\n    }\n}",
+        1,
+    )
+    changes.append("kotlinOptions")
+deps = [
+    ("com.squareup.okhttp3:okhttp", '    implementation "com.squareup.okhttp3:okhttp:4.12.0"'),
+    ("org.jetbrains.kotlinx:kotlinx-coroutines-android", '    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"'),
+    ("org.json:json", '    testImplementation "org.json:json:20240303"'),
+]
+insert = "".join(line + "\n" for marker, line in deps if marker not in doc)
+if insert:
+    if "dependencies {" in doc:
+        doc = doc.replace("dependencies {", "dependencies {\n" + insert, 1)
+    else:
+        doc = doc.rstrip() + "\n\ndependencies {\n" + insert + "}\n"
+    changes.append("Dependencies")
+if changes:
+    app.write_text(doc, encoding="utf-8")
+    print("[widget-install] app/build.gradle: " + ", ".join(changes))
+PYEOF
+
+# --- 6. Unit tests ----------------------------------------------------
+
+TEST_SRC="$HERE/app/src/test/java/app/mediary/widget"
+TEST_DST="$ANDROID/app/src/test/java/app/mediary/widget"
+if [ -d "$TEST_SRC" ]; then
+  mkdir -p "$TEST_DST"
+  cp "$TEST_SRC"/*.kt "$TEST_DST/"
+  echo "[widget-install] Unit-Tests kopiert"
 fi
 
 cat <<'EOF'
@@ -228,10 +240,12 @@ cat <<'EOF'
     npm run build            # tsc --noEmit + vite build
     npm run cap:sync         # kopiert dist/ + Plugin-Mapping nach android/
     cd android
-    ANDROID_HOME=/path/to/Sdk ./gradlew assembleDebug
+    ANDROID_HOME=/path/to/Sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug
     adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-Auf dem Gerät: App einmal öffnen (API-Base in den Einstellungen setzen),
-dann Home-Screen → Widgets → „meDiary" → 1×1-Kachel auf den Homescreen
-ziehen, Substanz + Menge + Slot wählen, speichern, tippen → Toast.
+Auf dem Gerät: App einmal öffnen (Server-Adresse in den Einstellungen setzen,
+hinter Cloudflare Access einmal einloggen), dann Home-Screen → Widgets →
+„meDiary" → 1×1-Kachel auf den Homescreen ziehen, Substanz wählen, speichern.
+Ein Tipp öffnet den Dialog mit Datum/Uhrzeit (jetzt) und Dosierung
+(DEFAULTS.md) — erst „Speichern" legt die Einnahme an.
 EOF

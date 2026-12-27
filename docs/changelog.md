@@ -6,6 +6,21 @@
 
 ## Recent Changes (newest first)
 
+- **2026-12-27 — Substance widgets: a tap opens a dialog (date/time + dosage)**:
+  - **Why:** the first widget sent a pre-bound intake on tap. One widget per substance should
+    let you correct the moment and the dose before anything is written.
+  - **Flow:** placing a widget picks the substance (`GET /api/substances`); a tap opens
+    `IntakeDialogActivity` with date and time set to now and the dosage prefilled from
+    DEFAULTS.md (`defaultDose`, refreshed from the API when the dialog opens; the stored
+    value stays when the server is unreachable or the user already edited the field).
+    Only "Save" sends `POST /api/intakes` with `{ substanceId, amount, takenAt }`; an
+    emptied dose sends `null`, so the server falls back to DEFAULTS.md.
+  - **Native sources** (`web/android-native-src`): new `IntakeDialogActivity` and
+    `IntakeDraft` (pure logic with JVM unit tests), `SampleSendReceiver` removed, the config
+    activity reduced to the substance, `install.sh` now also sets up Kotlin, OkHttp and
+    coroutines and replaces the `widget_*` resources instead of only adding missing ones.
+  - **No server change:** `POST /api/intakes` already accepts `takenAt` and `amount`.
+
 - **2026-12-27 — One day rating (1–10) + short note; the 11 scales become legacy**:
   - **Why:** 11 scales per day were too much to fill in; one question ("How good was
     the day?") and a short note are what actually gets logged.

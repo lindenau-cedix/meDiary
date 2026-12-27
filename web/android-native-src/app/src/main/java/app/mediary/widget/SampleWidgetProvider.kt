@@ -10,11 +10,11 @@ import android.widget.RemoteViews
 import app.mediary.R
 
 /**
- * Provider for the 1×1 “meDiary Sample” home-screen widgets.
+ * Provider for the 1×1 meDiary home-screen widgets — one widget per substance.
  *
- * Each instance has a `Binding` stored in `SampleWidgetPrefs`. When the user
- * taps it, an `ACTION_SEND_SAMPLE` broadcast is sent to [SampleSendReceiver],
- * which performs the actual POST.
+ * Each instance has a `Binding` stored in `SampleWidgetPrefs`. Tapping it
+ * opens [IntakeDialogActivity], which asks for date/time and dosage and
+ * creates the intake.
  *
  * `updatePeriodMillis` is 0 (see `sample_widget_info.xml`), so the widget
  * renders only when needed (configuration changes or onUpdate after re-adding).
@@ -51,7 +51,7 @@ class SampleWidgetProvider : AppWidgetProvider() {
             if (binding == null) {
                 views.setTextViewText(R.id.widget_substance, "+")
                 views.setTextViewText(R.id.widget_amount, "")
-                views.setInt(R.id.widget_root, "setBackgroundColor", slotColor(context, "now"))
+                views.setInt(R.id.widget_root, "setBackgroundColor", fallbackColor(context))
                 val i = Intent(context, SampleWidgetConfigActivity::class.java).apply {
                     putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -65,16 +65,16 @@ class SampleWidgetProvider : AppWidgetProvider() {
                 )
             } else {
                 views.setTextViewText(R.id.widget_substance, binding.substanceName)
-                views.setTextViewText(R.id.widget_amount, binding.amount.orEmpty())
-                val bg = parseColor(binding.colorHex) ?: slotColor(context, binding.slot)
+                views.setTextViewText(R.id.widget_amount, binding.defaultDose.orEmpty())
+                val bg = parseColor(binding.colorHex) ?: fallbackColor(context)
                 views.setInt(R.id.widget_root, "setBackgroundColor", bg)
-                val tap = Intent(context, SampleSendReceiver::class.java).apply {
-                    action = SampleSendReceiver.ACTION_SEND_SAMPLE
+                val tap = Intent(context, IntakeDialogActivity::class.java).apply {
                     putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
                 views.setOnClickPendingIntent(
                     R.id.widget_root,
-                    PendingIntent.getBroadcast(
+                    PendingIntent.getActivity(
                         context, widgetId, tap,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     ),
@@ -90,17 +90,8 @@ class SampleWidgetProvider : AppWidgetProvider() {
             ids.forEach { updateAppWidget(context, mgr, it) }
         }
 
-        /** Slot color from `colors.xml`, used when the substance has no color. */
-        fun slotColor(ctx: Context, slot: String): Int {
-            val resId = when (slot) {
-                "morning" -> R.color.widget_slot_morning
-                "noon"    -> R.color.widget_slot_noon
-                "evening" -> R.color.widget_slot_evening
-                "night"   -> R.color.widget_slot_night
-                else      -> R.color.widget_slot_now
-            }
-            return ctx.getColor(resId)
-        }
+        /** Used when the substance has no color of its own. */
+        fun fallbackColor(ctx: Context): Int = ctx.getColor(R.color.widget_slot_now)
 
         private fun parseColor(hex: String?): Int? = hex?.let {
             try { android.graphics.Color.parseColor(it) } catch (_: IllegalArgumentException) { null }
