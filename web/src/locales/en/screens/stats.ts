@@ -66,7 +66,7 @@ export const stats = {
   'stats.adherence.subtitle': 'Share of planned intakes per day (substance and dose match the effective plan)',
   'stats.adherence.average': 'on average',
   'stats.wellbeing.title': 'Substance × wellbeing',
-  'stats.wellbeing.subtitle': 'Daily dose against one of 11 scale dimensions',
+  'stats.wellbeing.subtitle': 'Daily dose against the day rating or a legacy scale',
   'stats.wellbeing.dose': '{name} (dose)',
   'stats.wellbeing.correlation.none': 'no discernible association',
   'stats.wellbeing.correlation.weakPositive': 'weak positive association',

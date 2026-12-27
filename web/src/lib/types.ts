@@ -154,6 +154,9 @@ export interface PlanDiff {
 
 export interface Assessment {
   date: string;
+  /** Day rating 1–10 (higher = better); null = not rated. */
+  rating: number | null;
+  /** Legacy: the 11 former scales, only set on days that were logged with them. */
   scores: Record<string, number>;
   note: string | null;
   createdAt?: string;
@@ -245,6 +248,9 @@ export interface DiaryIntakeNote {
 }
 
 export interface DiaryDayAssessment {
+  /** Day rating 1–10 (higher = better); null = not rated. */
+  rating: number | null;
+  /** Legacy: the 11 former scales, only set on days that were logged with them. */
   scores: Record<string, number>;
   note: string | null;
 }

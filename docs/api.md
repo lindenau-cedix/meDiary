@@ -21,8 +21,8 @@
 | `GET` | `/api/plan/diff?days=N` | Plan diff |
 | `GET` | `/api/plan/versions` | Version history (sorted by effective date, with `active` / `upcoming` flags) |
 | `PUT` | `/api/plan` | New plan version; optional `effectiveFrom: "YYYY-MM-DD"` or `"YYYY-MM-DDTHH:mm"` (retroactive / future, default today) |
-| `GET` | `/api/assessments?from=&to=` | Daily assessments (trends) |
-| `GET/PUT/DELETE` | `/api/assessments/:date` | Read / save / delete assessment |
+| `GET` | `/api/assessments?from=&to=` | Daily assessments (trends): `{ date, rating, scores, note, createdAt, updatedAt }` |
+| `GET/PUT/DELETE` | `/api/assessments/:date` | Read / save / delete assessment. `PUT` body `{ rating?: 1–10 \| null, note?: string \| null, scores?: {legacyKey: 1–10} }` — every field is optional and only written when it is sent, so saving the rating keeps the legacy scales of an older day and an old client that sends only `scores` keeps the rating. `rating: null` / `note: null` clear a value; an empty body is 400. |
 | `GET/PUT` | `/api/defaults` | Read / write DEFAULTS.md |
 | `PUT` | `/api/defaults/sections` | Write structured sections (see below) — **CF-Access** |
 | `GET` | `/api/defaults/check` | DEFAULTS compliance report |

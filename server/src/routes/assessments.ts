@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db, type AssessmentRow } from '../db.js';
 import { nowLocalISO } from '../lib/time.js';
 import { serializeAssessment } from '../lib/serialize.js';
-import { METRIC_KEYS } from '../lib/metrics.js';
+import { DAY_RATING_MAX, DAY_RATING_MIN, METRIC_KEYS } from '../lib/metrics.js';
 
 export const assessmentsRouter = Router();
 
@@ -29,35 +29,71 @@ assessmentsRouter.get('/', (req, res) => {
 assessmentsRouter.get('/:date', (req, res) => {
   const date = req.params.date.slice(0, 10);
   const row = db.prepare(`SELECT * FROM daily_assessments WHERE date = ?`).get(date) as AssessmentRow | undefined;
-  if (!row) return res.json({ date, scores: {}, note: null, exists: false });
+  if (!row) return res.json({ date, rating: null, scores: {}, note: null, exists: false });
   res.json({ ...serializeAssessment(row), exists: true });
 });
 
+const ratingSchema = z.number().int().min(DAY_RATING_MIN).max(DAY_RATING_MAX).nullish();
 const scoresSchema = z.record(z.number().int().min(1).max(10));
+const putSchema = z.object({
+  rating: ratingSchema,
+  note: z.string().nullish(),
+  scores: scoresSchema.optional(),
+});
 
-/** Upsert a daily assessment. */
+/**
+ * Upsert a daily assessment.
+ *
+ * Every field is optional and only written when the request carries it, so
+ *   - saving the day rating never drops the legacy scales of an older day, and
+ *   - an older client that still sends only `scores` keeps the rating.
+ * `rating: null` / `note: null` clear a value explicitly.
+ */
 assessmentsRouter.put('/:date', (req, res) => {
   const date = req.params.date.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date' });
 
-  const parsed = z.object({ scores: scoresSchema, note: z.string().nullish() }).safeParse(req.body);
+  const parsed = putSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const body = parsed.data;
+  if (body.rating === undefined && body.note === undefined && body.scores === undefined) {
+    return res.status(400).json({ error: 'Nothing to save: expected rating, note or scores' });
+  }
 
-  // only allow known metrics
-  const scores: Record<string, number> = {};
-  for (const [k, v] of Object.entries(parsed.data.scores)) {
-    if (METRIC_KEYS.includes(k)) scores[k] = v;
+  const existing = db.prepare(`SELECT * FROM daily_assessments WHERE date = ?`).get(date) as AssessmentRow | undefined;
+
+  const rating = body.rating !== undefined ? body.rating : existing?.rating ?? null;
+  const note =
+    body.note !== undefined
+      ? body.note && body.note.trim()
+        ? body.note
+        : null
+      : existing?.note ?? null;
+
+  let scores: Record<string, number> = {};
+  if (body.scores !== undefined) {
+    // only allow known (legacy) metrics
+    for (const [k, v] of Object.entries(body.scores)) {
+      if (METRIC_KEYS.includes(k)) scores[k] = v;
+    }
+  } else if (existing) {
+    try {
+      scores = JSON.parse(existing.scores);
+    } catch {
+      scores = {};
+    }
   }
 
   const now = nowLocalISO();
   db.prepare(
-    `INSERT INTO daily_assessments (date, scores, note, created_at, updated_at)
-     VALUES (@date, @scores, @note, @now, @now)
+    `INSERT INTO daily_assessments (date, rating, scores, note, created_at, updated_at)
+     VALUES (@date, @rating, @scores, @note, @now, @now)
      ON CONFLICT(date) DO UPDATE SET
+       rating = @rating,
        scores = @scores,
        note = @note,
        updated_at = @now`,
-  ).run({ date, scores: JSON.stringify(scores), note: parsed.data.note ?? null, now });
+  ).run({ date, rating, scores: JSON.stringify(scores), note, now });
 
   const row = db.prepare(`SELECT * FROM daily_assessments WHERE date = ?`).get(date) as AssessmentRow;
   res.json({ ...serializeAssessment(row), exists: true });

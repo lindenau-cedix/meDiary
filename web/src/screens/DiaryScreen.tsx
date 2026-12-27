@@ -133,8 +133,15 @@ function ShortDiary() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-accent flex items-center gap-1 mb-1">
                   <Moon size={12} /> {t('diary.assessment')}
                 </p>
+                {day.assessment.rating != null && (
+                  <p className="text-[13px] text-ink leading-snug">
+                    <span className="text-ink-muted">{t('dayRating.short')}</span>{' '}
+                    <span className="tabular font-semibold">{day.assessment.rating}/10</span>
+                  </p>
+                )}
                 {Object.keys(day.assessment.scores).length > 0 && (
                   <p className="text-[13px] text-ink-muted leading-snug">
+                    <span className="text-ink-faint">{t('legacy.label')}:</span>{' '}
                     {Object.entries(day.assessment.scores)
                       .map(([k, v]) => `${metricShort(k)} ${v}`)
                       .join(' · ')}

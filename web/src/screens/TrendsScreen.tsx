@@ -10,7 +10,7 @@ import { TrendChart } from '../components/TrendChart';
 import { AssessmentSheet } from '../components/AssessmentSheet';
 import { cx } from '../lib/cx';
 import { haptics } from '../lib/haptics';
-import { metricList } from '../lib/metrics';
+import { dayRatingMetric, metricList } from '../lib/metrics';
 import { useT } from '../lib/i18n';
 import { scoreColor, goodness } from '../lib/colors';
 import {
@@ -38,15 +38,19 @@ export function TrendsScreen() {
     date: consumptionToday(),
   });
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [chartsOpen, setChartsOpen] = useState(false);
+  const [legacyOpen, setLegacyOpen] = useState(false);
   const { data: assessments = [], isLoading } = useAssessments(dateNDaysAgo(range), todayStr());
 
   // Locale-aware: metric labels and range eyebrow depend on the active locale,
   // so the list/metrics are recomputed on every render rather than memoised.
   const metrics = metricList();
+  const ratingMetric = dayRatingMetric();
 
+  const ratings: (number | null)[] = assessments.map((a) => a.rating ?? null);
   const valuesFor = (key: string): (number | null)[] =>
     assessments.map((a) => a.scores[key] ?? null);
+  // The former scales only get a chart when the period still holds values.
+  const legacyWithData = metrics.filter((m) => assessments.some((a) => a.scores[m.key] != null));
 
   return (
     <>
@@ -91,8 +95,7 @@ export function TrendsScreen() {
         <>
           {/* Current assessment (consumption day) — quick access. */}
           <TodayHero
-            assessments={assessments}
-            metrics={metrics}
+            assessment={assessments.find((a) => a.date === consumptionToday())}
             onOpenToday={() => setEditing({ open: true, date: consumptionToday() })}
           />
 
@@ -126,32 +129,35 @@ export function TrendsScreen() {
             )}
           </div>
 
-          {/* Trend charts — collapsible so they don't push the list down. */}
+          {/* Day rating trend; the former scales stay available as an archive. */}
           {assessments.length > 0 && (
             <div className="mt-7">
-              <button
-                onClick={() => {
-                  haptics.select();
-                  setChartsOpen((v) => !v);
-                }}
-                className="press w-full flex items-center justify-between gap-3 mb-2.5 px-1"
-                aria-expanded={chartsOpen}
-              >
-                <SectionLabel>{t('trends.charts.heading')}</SectionLabel>
-                <ChevronDown
-                  size={16}
-                  className={cx('text-ink-faint transition-transform', chartsOpen && 'rotate-180')}
-                />
-              </button>
-              {chartsOpen && (
-                <div className="space-y-2.5">
-                  {metrics.map((m) => (
-                    <MetricCard
-                      key={m.key}
-                      metric={m}
-                      values={valuesFor(m.key)}
+              <SectionLabel className="mb-2.5 px-1">{t('trends.charts.heading')}</SectionLabel>
+              <MetricCard metric={ratingMetric} values={ratings} />
+
+              {legacyWithData.length > 0 && (
+                <div className="mt-5">
+                  <button
+                    onClick={() => {
+                      haptics.select();
+                      setLegacyOpen((v) => !v);
+                    }}
+                    className="press w-full flex items-center justify-between gap-3 mb-2.5 px-1"
+                    aria-expanded={legacyOpen}
+                  >
+                    <SectionLabel>{t('trends.charts.legacyHeading')}</SectionLabel>
+                    <ChevronDown
+                      size={16}
+                      className={cx('text-ink-faint transition-transform', legacyOpen && 'rotate-180')}
                     />
-                  ))}
+                  </button>
+                  {legacyOpen && (
+                    <div className="space-y-2.5">
+                      {legacyWithData.map((m) => (
+                        <MetricCard key={m.key} metric={m} values={valuesFor(m.key)} />
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -178,35 +184,19 @@ export function TrendsScreen() {
 }
 
 /**
- * Quick-access card for today's consumption day: shows the date, how many of
- * the 11 scales are filled, and an average. Tapping opens the AssessmentSheet
- * for the consumption day (even when no assessment exists yet).
+ * Quick-access card for today's consumption day: shows the date and the day
+ * rating. Tapping opens the AssessmentSheet for the consumption day (even
+ * when no assessment exists yet).
  */
 function TodayHero({
-  assessments,
-  metrics,
+  assessment,
   onOpenToday,
 }: {
-  assessments: Assessment[];
-  metrics: Metric[];
+  assessment: Assessment | undefined;
   onOpenToday: () => void;
 }) {
   const t = useT();
   const today = consumptionToday();
-  const cur = assessments.find((a) => a.date === today);
-  const filledCount = cur
-    ? metrics.filter((m) => cur.scores[m.key] != null).length
-    : 0;
-  const avg = cur
-    ? (() => {
-        const nums = Object.values(cur.scores).filter(
-          (v): v is number => typeof v === 'number',
-        );
-        return nums.length
-          ? Math.round((nums.reduce((s, v) => s + v, 0) / nums.length) * 10) / 10
-          : null;
-      })()
-    : null;
 
   return (
     <button onClick={onOpenToday} className="press w-full text-left">
@@ -219,15 +209,13 @@ function TodayHero({
             {t('trends.today.eyebrow', { date: formatFull(today) })}
           </p>
           <p className="font-display text-2xl leading-tight text-ink mt-0.5 tabular">
-            {cur
-              ? avg != null
-                ? t('trends.today.filled', { filled: filledCount, total: metrics.length, avg })
-                : t('trends.today.filledNoAvg', { filled: filledCount, total: metrics.length })
+            {assessment?.rating != null
+              ? t('trends.today.rating', { rating: assessment.rating })
               : t('trends.today.empty')}
           </p>
-          {cur?.note && (
+          {assessment?.note && (
             <p className="text-[13px] text-ink-muted leading-snug mt-1 line-clamp-2">
-              {cur.note}
+              {assessment.note}
             </p>
           )}
         </div>
@@ -293,13 +281,7 @@ function AssessmentRow({
   onOpen: () => void;
 }) {
   const t = useT();
-  const filledCount = metrics.filter((m) => assessment.scores[m.key] != null).length;
-  const avg = (() => {
-    const nums = Object.values(assessment.scores).filter(
-      (v): v is number => typeof v === 'number',
-    );
-    return nums.length ? nums.reduce((s, v) => s + v, 0) / nums.length : null;
-  })();
+  const legacyCount = metrics.filter((m) => assessment.scores[m.key] != null).length;
   return (
     <button
       onClick={onOpen}
@@ -312,13 +294,9 @@ function AssessmentRow({
         <div className="flex items-baseline gap-2">
           <p className="font-medium text-ink">{formatDayLabel(assessment.date)}</p>
           <span className="text-[11px] text-ink-faint tabular">
-            {avg != null
-              ? t('trends.row.summaryWithAvg', {
-                  filled: filledCount,
-                  total: metrics.length,
-                  avg: Math.round(avg * 10) / 10,
-                })
-              : t('trends.row.summaryNoAvg', { filled: filledCount, total: metrics.length })}
+            {t('trends.row.rating', { rating: assessment.rating ?? '–' })}
+            {legacyCount > 0 &&
+              ` ${t(legacyCount === 1 ? 'trends.row.legacy.one' : 'trends.row.legacy.many', { count: legacyCount })}`}
           </span>
         </div>
         <p className="text-[11px] text-ink-faint tabular mt-0.5">

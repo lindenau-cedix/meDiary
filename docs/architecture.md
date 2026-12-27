@@ -219,7 +219,7 @@ Frontend UI:
 | `intakes` | Intakes (timestamp, substance snapshot with `substance_id` + `substance_name`, amount, notes) |
 | `plan_versions` | Plan snapshots (`created_at` = recorded, `effective_from` = valid from) |
 | `plan_items` | Plan rows (morning / noon / evening / night) per version |
-| `daily_assessments` | Daily assessment (11 scales as JSON, primary key `date`) |
+| `daily_assessments` | Daily assessment (`rating` 1–10 + `note`; legacy 11 scales as JSON in `scores`, primary key `date`) |
 | `daily_habits` | Daily **wake time** (`wake_first_unix`, `wake_last_unix`, both nullable) per consumption day — see "Habit / wake time" section |
 | `dreams` | Nightly AI assessment ("dream") per consumption day (PK `date`, `content`, `model`, `status`, `created_at`, `updated_at`) — see "Nightly dreaming" section / change 2026-06-17 |
 | `daily_reports` | Hermes agent daily report (PK `date`, `report` free text, `source` marker, `created_at` / `updated_at`) — submitted via `POST /api/report/new` by the 03:30 Berlin cron, feeds into the dream context |
@@ -238,7 +238,7 @@ web/src/
 │   ├── HistoryScreen.tsx       # History grouped by day
 │   ├── DiaryScreen.tsx         # Diary: short (note list) / full (AI-generated)
 │   ├── PlanScreen.tsx          # Medication plan + history + diff
-│   ├── TrendsScreen.tsx        # 11-scale trends (SVG)
+│   ├── TrendsScreen.tsx        # day rating trend + legacy scales (SVG)
 │   ├── StatistikScreen.tsx     # Visual consumption analysis (7 modules, inline SVG)
 │   └── SettingsScreen.tsx      # Theme, substances, server, DEFAULTS.md, compliance
 ├── components/                 # UI building blocks (Sheet, Card, Button, Toaster, …)

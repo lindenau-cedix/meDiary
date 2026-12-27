@@ -2,13 +2,28 @@ import type { Metric } from './types';
 import { translate, type MessageKey } from './i18n';
 
 /**
- * Local copy of the 11 assessment dimensions (fallback, and available
+ * The one current scale: "How good was the day?", 1–10, higher is better.
+ */
+export function dayRatingMetric(): Metric {
+  return {
+    key: 'day_rating',
+    label: translate('dayRating.label'),
+    short: translate('dayRating.short'),
+    polarity: 'positive',
+    lowLabel: translate('dayRating.low'),
+    highLabel: translate('dayRating.high'),
+  };
+}
+
+/**
+ * LEGACY — local copy of the 11 former assessment dimensions (fallback, and available
  * instantly — also offline). Structurally identical to the server definition;
  * the server stays authoritative and can be loaded via /api/metrics.
  *
  * Only the *display* strings are translated. `key` and `polarity` are part of
  * the data contract (they address DB columns and drive the colour scale), so
- * they stay hardcoded and locale-independent.
+ * they stay hardcoded and locale-independent. They are no longer collected;
+ * they stay for old days, the trends and the statistics.
  */
 const METRIC_DEFS: {
   key: string;

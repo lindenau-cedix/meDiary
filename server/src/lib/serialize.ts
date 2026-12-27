@@ -95,6 +95,7 @@ export function serializeAssessment(r: AssessmentRow) {
   }
   return {
     date: r.date,
+    rating: r.rating ?? null,
     scores: clean,
     note: r.note,
     createdAt: r.created_at,

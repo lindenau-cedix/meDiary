@@ -4,7 +4,7 @@
  */
 export const trends = {
   // ── page header ──
-  'trends.eyebrow': '{count} Tagesbilder · {range} Tage',
+  'trends.eyebrow': '{count} · {range} Tage',
   'trends.eyebrowCount.one': '{count} Tagesbild',
   'trends.eyebrowCount.many': '{count} Tagesbilder',
 
@@ -18,18 +18,19 @@ export const trends = {
   'trends.empty.action': 'Tagesbild anlegen',
 
   // ── charts section ──
-  'trends.charts.heading': '11 Skalen — Trends',
+  'trends.charts.heading': 'Tagesbewertung — Trend',
+  'trends.charts.legacyHeading': 'Alte Skalen — Trends (Archiv)',
 
   // ── today hero ──
   'trends.today.eyebrow': 'Heute · {date}',
-  'trends.today.filled': '{filled}/{total} Werte · Ø {avg}',
-  'trends.today.filledNoAvg': '{filled}/{total} Werte',
-  'trends.today.empty': 'Noch nicht erfasst',
+  'trends.today.rating': '{rating}/10',
+  'trends.today.empty': 'Noch nicht bewertet',
 
   // ── row meta ──
   'trends.row.meta': '{date} · {relative}',
-  'trends.row.summaryWithAvg': '{filled}/{total} · Ø {avg}',
-  'trends.row.summaryNoAvg': '{filled}/{total}',
+  'trends.row.rating': '{rating}/10',
+  'trends.row.legacy.one': '· {count} alter Wert',
+  'trends.row.legacy.many': '· {count} alte Werte',
 
   // ── date picker sheet ──
   'trends.picker.title': 'Tagesbild anlegen',

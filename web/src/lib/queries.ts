@@ -154,8 +154,8 @@ export function useAssessment(date: string, enabled = true) {
 export function useSaveAssessment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ date, scores, note }: { date: string; scores: Record<string, number>; note?: string | null }) =>
-      api.assessments.save(date, scores, note),
+    mutationFn: ({ date, rating, note }: { date: string; rating: number | null; note?: string | null }) =>
+      api.assessments.save(date, { rating, note }),
     onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: ['assessments'] });
       qc.invalidateQueries({ queryKey: qk.assessment(vars.date) });

@@ -6,6 +6,23 @@
 
 ## Recent Changes (newest first)
 
+- **2026-12-27 — One day rating (1–10) + short note; the 11 scales become legacy**:
+  - **Why:** 11 scales per day were too much to fill in; one question ("How good was
+    the day?") and a short note are what actually gets logged.
+  - **Data:** new column `daily_assessments.rating` (INTEGER 1–10, added idempotently in
+    `db.ts`). `scores` (JSON) keeps the old values untouched; nothing is migrated away.
+  - **API:** `PUT /api/assessments/:date` takes `{ rating?, note?, scores? }`. Every field
+    is optional and only written when it is sent, so saving the rating never drops the
+    legacy scales of an older day and an old client that still sends only `scores` keeps
+    the rating. `rating: null` / `note: null` clear a value; an empty body is 400.
+    `GET` returns `rating` next to `scores` and `note`.
+  - **UI:** the assessment sheet shows one scale plus the note; a day with legacy values
+    lists them read-only under "Legacy scales". Nothing is carried over from the previous
+    day any more. Trends show the rating first with the legacy charts behind a toggle;
+    the statistics correlate a substance's dose with the rating by default.
+  - **AI context:** the nightly dream and the AI diary carry the day rating and, when the
+    day has any, the legacy scales.
+
 - **2026-07-29 — AI "Compound Balance": total consumption of an active ingredient across all sources**:
   - **Why:** Statistics could only show amounts per substance. A question like "how much
     **caffeine** do I consume in total?" (from energy drink + cola + coffee + tablet)

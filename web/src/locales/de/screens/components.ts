@@ -46,22 +46,19 @@ export const components = {
   'components.sentDreamDrawer.voice.sent': 'gesendet',
   'components.sentDreamDrawer.meta.sentAt': 'Gesendet',
 
-  // ── AssessmentSheet (daily scales) ──
+  // ── AssessmentSheet (day rating + short note) ──
   'components.assessmentSheet.title': 'Tagesbild',
   'components.assessmentSheet.subtitle': '{date} · {when}',
-  'components.assessmentSheet.subtitleToday': '{date} · {today}',
-  'components.assessmentSheet.counter': '{filled}/{total} erfasst',
-  'components.assessmentSheet.counterLabel': 'erfasst',
   'components.assessmentSheet.later': 'Später',
   'components.assessmentSheet.savedToast': 'Tagesbild gespeichert',
-  'components.assessmentSheet.savedDetail': '{date} · {filled}/{total} Werte',
+  'components.assessmentSheet.savedDetail': '{date} · {rating}/10',
   'components.assessmentSheet.failedToast': 'Speichern fehlgeschlagen',
   'components.assessmentSheet.promptToday':
-    'Die Nachtmedikation ist erfasst. Wie war der heutige Tag? Skala 1–10.',
-  'components.assessmentSheet.promptPast': 'Werte für {when} nachtragen oder anpassen. Skala 1–10.',
-  'components.assessmentSheet.promptFuture': 'Werte für den kommenden Konsum-Tag voraus-planen. Skala 1–10.',
-  'components.assessmentSheet.carriedHint':
-    'Werte vom letzten Eintrag übernommen — passe nur an, was sich verändert hat.',
-  'components.assessmentSheet.notePlaceholder':
-    'Notiz zum Tag (optional) — Auffälligkeiten, Auslöser, Kontext …',
+    'Die Nachtmedikation ist erfasst. Wie gut war der heutige Tag? Skala 1–10.',
+  'components.assessmentSheet.promptPast': 'Bewertung für {when} nachtragen oder anpassen. Skala 1–10.',
+  'components.assessmentSheet.promptFuture': 'Bewertung für den kommenden Konsum-Tag voraus-planen. Skala 1–10.',
+  'components.assessmentSheet.notePlaceholder': 'Kurze Notiz zum Tag (optional) …',
+  'components.assessmentSheet.legacyHeading': 'Alte Skalen (Archiv)',
+  'components.assessmentSheet.legacyHint':
+    'Diese 11 Skalen werden nicht mehr erhoben. Die Werte dieses Tages bleiben erhalten.',
 } as const;

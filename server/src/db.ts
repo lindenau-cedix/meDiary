@@ -269,6 +269,11 @@ db.exec(`UPDATE plan_versions SET effective_from = substr(created_at, 1, 10) WHE
 ensureColumn('plan_items', 'morning2', 'TEXT');
 ensureColumn('plan_items', 'hidden', 'INTEGER NOT NULL DEFAULT 0');
 
+// Migration: Tagesbewertung — die eine aktuelle Skala (1–10, "Wie gut war
+// der Tag?"). Die 11 alten Skalen bleiben als Legacy-Werte in `scores` (JSON)
+// erhalten und werden nicht mehr erhoben.
+ensureColumn('daily_assessments', 'rating', 'INTEGER');
+
 // ---------- Typen ----------
 
 export interface SubstanceRow {
@@ -324,6 +329,9 @@ export interface PlanItemRow {
 
 export interface AssessmentRow {
   date: string;
+  /** Tagesbewertung 1–10 (höher = besser); null = nicht bewertet. */
+  rating: number | null;
+  /** Legacy: die 11 alten Skalen als JSON-Objekt {key: 1..10}. */
   scores: string;
   note: string | null;
   created_at: string;

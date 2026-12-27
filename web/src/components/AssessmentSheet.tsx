@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { Moon, Check } from 'lucide-react';
+import { Moon, Check, ChevronDown } from 'lucide-react';
 import { Sheet } from './ui/Sheet';
 import { Scale } from './ui/Scale';
 import { Button } from './ui/Button';
 import { TextArea } from './ui/inputs';
 import { useToast } from './Toaster';
-import { metricList } from '../lib/metrics';
+import { dayRatingMetric, metricList } from '../lib/metrics';
 import { scoreColor } from '../lib/colors';
-import { formatFull, relativeDays, dateNDaysAgo } from '../lib/format';
+import { cx } from '../lib/cx';
+import { formatFull, relativeDays } from '../lib/format';
 import { haptics } from '../lib/haptics';
-import { useAssessment, useAssessments, useSaveAssessment } from '../lib/queries';
+import { useAssessment, useSaveAssessment } from '../lib/queries';
 import { consumptionToday } from '../lib/time';
 import { useT } from '../lib/i18n';
 
+/**
+ * The daily entry: one 1–10 scale ("How good was the day?") and a short note.
+ * Days that were logged with the 11 former scales keep them as a read-only
+ * archive below; they are never written from here.
+ */
 export function AssessmentSheet({
   open,
   onClose,
@@ -25,7 +31,6 @@ export function AssessmentSheet({
   const t = useT();
   const toast = useToast();
   const existing = useAssessment(date, open);
-  const history = useAssessments(dateNDaysAgo(60), date);
   const save = useSaveAssessment();
   // `date` is the consumption day (the 03:30 boundary). We surface that
   // explicitly in the subtitle — especially when it differs from the
@@ -37,9 +42,10 @@ export function AssessmentSheet({
   const relative = isToday ? t('date.today') : relativeDays(date);
   const subtitle = t('components.assessmentSheet.subtitle', { date: formatFull(date), when: relative });
 
-  const [scores, setScores] = useState<Record<string, number>>({});
+  const [rating, setRating] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const [carried, setCarried] = useState(false);
+  const [legacy, setLegacy] = useState<Record<string, number>>({});
+  const [legacyOpen, setLegacyOpen] = useState(false);
   const initFor = useRef<string | null>(null);
 
   // Initialise once the sheet opens and the data has loaded.
@@ -52,39 +58,30 @@ export function AssessmentSheet({
     if (initFor.current === date) return;
     initFor.current = date;
 
-    if (existing.data?.exists && existing.data.scores) {
-      setScores({ ...existing.data.scores });
+    if (existing.data?.exists) {
+      setRating(existing.data.rating ?? null);
       setNote(existing.data.note ?? '');
-      setCarried(false);
+      setLegacy(existing.data.scores ?? {});
     } else {
-      // Carry forward the most recent logged day's values (only adjust what changed).
-      const prior = (history.data ?? []).filter((a) => a.date < date).at(-1);
-      if (prior) {
-        setScores({ ...prior.scores });
-        setCarried(true);
-      } else {
-        setScores({});
-        setCarried(false);
-      }
+      // The rating is a judgement about this day, so nothing is carried over
+      // from an earlier entry.
+      setRating(null);
       setNote('');
+      setLegacy({});
     }
-  }, [open, date, existing.isLoading, existing.data, history.data]);
+    setLegacyOpen(false);
+  }, [open, date, existing.isLoading, existing.data]);
 
-  const metrics = metricList();
-  const setMetric = (key: string, v: number) => setScores((s) => ({ ...s, [key]: v }));
-  const filledCount = metrics.filter((m) => scores[m.key] != null).length;
+  const ratingMetric = dayRatingMetric();
+  const legacyMetrics = metricList().filter((m) => typeof legacy[m.key] === 'number');
 
   const onSave = async () => {
     try {
-      await save.mutateAsync({ date, scores, note: note.trim() || null });
+      await save.mutateAsync({ date, rating, note: note.trim() || null });
       haptics.success();
       toast.show({
         message: t('components.assessmentSheet.savedToast'),
-        detail: t('components.assessmentSheet.savedDetail', {
-          date: formatFull(date),
-          filled: filledCount,
-          total: metrics.length,
-        }),
+        detail: t('components.assessmentSheet.savedDetail', { date: formatFull(date), rating: rating ?? '–' }),
       });
       onClose();
     } catch (e) {
@@ -101,7 +98,7 @@ export function AssessmentSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      size="lg"
+      size="md"
       title={
         <span className="flex items-center gap-2">
           <Moon size={20} className="text-accent" />
@@ -112,8 +109,7 @@ export function AssessmentSheet({
       footer={
         <div className="flex items-center gap-3">
           <div className="flex-1 text-sm text-ink-muted">
-            <span className="tabular font-semibold text-ink">{filledCount}</span>/{metrics.length}
-            <span className="ml-1.5">{t('components.assessmentSheet.counterLabel')}</span>
+            <span className="tabular font-semibold text-ink">{rating ?? '–'}</span>/10
           </div>
           <Button variant="ghost" size="md" onClick={onClose}>
             {t('components.assessmentSheet.later')}
@@ -124,49 +120,77 @@ export function AssessmentSheet({
         </div>
       }
     >
-      <p className="text-sm text-ink-muted leading-relaxed mb-1">
+      <p className="text-sm text-ink-muted leading-relaxed mb-4">
         {isToday
           ? t('components.assessmentSheet.promptToday')
           : date < today
             ? t('components.assessmentSheet.promptPast', { when: relative })
             : t('components.assessmentSheet.promptFuture')}
       </p>
-      {carried && (
-        <p className="text-xs text-accent mb-4">{t('components.assessmentSheet.carriedHint')}</p>
-      )}
 
-      <div className="space-y-5 pb-2">
-        {metrics.map((m) => {
-          const v = scores[m.key] ?? null;
-          return (
-            <div key={m.key}>
-              <div className="flex items-baseline justify-between gap-3 mb-2">
-                <p className="font-sans text-[15px] font-semibold text-ink">{m.label}</p>
-                <span
-                  className="font-display text-2xl leading-none tabular"
-                  style={{ color: v ? scoreColor(v, m.polarity) : 'rgb(var(--text-faint))' }}
-                >
-                  {v ?? '–'}
-                </span>
-              </div>
-              <Scale value={v} onChange={(val) => setMetric(m.key, val)} polarity={m.polarity} ariaLabel={m.label} />
-              <div className="flex justify-between mt-1.5 px-0.5 text-[11px] text-ink-faint">
-                <span>{m.lowLabel}</span>
-                <span>{m.highLabel}</span>
-              </div>
-            </div>
-          );
-        })}
-
-        <div className="pt-1">
-          <TextArea
-            placeholder={t('components.assessmentSheet.notePlaceholder')}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={2}
-          />
+      <div>
+        <div className="flex items-baseline justify-between gap-3 mb-2">
+          <p className="font-sans text-[15px] font-semibold text-ink">{ratingMetric.label}</p>
+          <span
+            className="font-display text-2xl leading-none tabular"
+            style={{ color: rating ? scoreColor(rating, 'positive') : 'rgb(var(--text-faint))' }}
+          >
+            {rating ?? '–'}
+          </span>
+        </div>
+        <Scale value={rating} onChange={setRating} polarity="positive" ariaLabel={ratingMetric.label} />
+        <div className="flex justify-between mt-1.5 px-0.5 text-[11px] text-ink-faint">
+          <span>{ratingMetric.lowLabel}</span>
+          <span>{ratingMetric.highLabel}</span>
         </div>
       </div>
+
+      <div className="pt-4">
+        <TextArea
+          placeholder={t('components.assessmentSheet.notePlaceholder')}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={2}
+        />
+      </div>
+
+      {legacyMetrics.length > 0 && (
+        <div className="pt-5">
+          <button
+            onClick={() => {
+              haptics.select();
+              setLegacyOpen((v) => !v);
+            }}
+            className="press w-full flex items-center justify-between gap-3"
+            aria-expanded={legacyOpen}
+          >
+            <span className="text-[13px] font-semibold text-ink-muted">
+              {t('components.assessmentSheet.legacyHeading')}
+            </span>
+            <ChevronDown
+              size={16}
+              className={cx('text-ink-faint transition-transform', legacyOpen && 'rotate-180')}
+            />
+          </button>
+          {legacyOpen && (
+            <div className="mt-2">
+              <p className="text-[12px] text-ink-faint leading-snug mb-2">
+                {t('components.assessmentSheet.legacyHint')}
+              </p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+                {legacyMetrics.map((m) => (
+                  <div key={m.key} className="flex items-baseline justify-between gap-2 text-[13px]">
+                    <dt className="text-ink-muted truncate">{m.label}</dt>
+                    <dd className="tabular font-semibold" style={{ color: scoreColor(legacy[m.key], m.polarity) }}>
+                      {legacy[m.key]}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+        </div>
+      )}
     </Sheet>
   );
 }

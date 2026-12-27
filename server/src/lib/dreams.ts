@@ -87,8 +87,10 @@ const DREAM_LABELS: Record<DreamLang, {
     assessmentNote: (text: string) => string;
     intakeNote: (time: string, substance: string, text: string) => string;
     noNotes: string;
-    scales: string;
-    scalesNoAssessment: string;
+    dayRating: string;
+    dayRatingNone: string;
+    dayRatingLine: (value: number) => string;
+    legacyScales: string;
     scalesPolarityHint: string;
     scalesPolarityPositive: string;
     scalesPolarityNegative: string;
@@ -137,8 +139,10 @@ const DREAM_LABELS: Record<DreamLang, {
       assessmentNote: (text) => `Tagesbild-Notiz: ${text}`,
       intakeNote: (time, substance, text) => `(${time} ${substance}) ${text}`,
       noNotes: 'Keine Notizen.',
-      scales: '## Tagesskalen (1–10)',
-      scalesNoAssessment: 'Kein Tagesbild erfasst.',
+      dayRating: '## Tagesbewertung (1–10)',
+      dayRatingNone: 'Keine Tagesbewertung erfasst.',
+      dayRatingLine: (value) => `- Wie gut war der Tag: ${value}/10 (↑günstig)`,
+      legacyScales: '## Alte Skalen (1–10, werden nicht mehr erhoben)',
       scalesPolarityHint:
         '(Polarität in Klammern: ↑günstig = höher ist besser, ↑belastend = höher ist schlechter.)',
       scalesPolarityPositive: '↑günstig',
@@ -193,8 +197,10 @@ const DREAM_LABELS: Record<DreamLang, {
       assessmentNote: (text) => `Assessment note: ${text}`,
       intakeNote: (time, substance, text) => `(${time} ${substance}) ${text}`,
       noNotes: 'No notes.',
-      scales: '## Daily scales (1–10)',
-      scalesNoAssessment: 'No daily assessment recorded.',
+      dayRating: '## Day rating (1–10)',
+      dayRatingNone: 'No day rating recorded.',
+      dayRatingLine: (value) => `- How good was the day: ${value}/10 (↑favourable)`,
+      legacyScales: '## Legacy scales (1–10, no longer collected)',
       scalesPolarityHint:
         '(Polarity in brackets: ↑favourable = higher is better, ↑burden = higher is worse.)',
       scalesPolarityPositive: '↑favourable',
@@ -332,7 +338,8 @@ export interface DreamContext {
  * day `date`. Completeness over brevity (M3 has a large context window).
  *
  * Read in (this order): medication plan (target), intakes (actual), off-plan
- * consumption, wake time, daily notes, 11 daily scales, **Hermes agent's
+ * consumption, wake time, daily notes, the day rating, legacy scales (when
+ * the day has any), **Hermes agent's
  * daily report (see /api/report/new)**, the 7 most recent dreams, and the
  * 7 most recent agent reports.
  */
@@ -439,12 +446,19 @@ export function gatherDreamContext(date: string, lang: 'de' | 'en' = 'de'): Drea
   else for (const n of noteLines) lines.push(`- ${n}`);
   lines.push('');
 
-// ── 11 daily scales ──
+  // ── Day rating (the one current scale) ──
+  lines.push(L.sections.dayRating);
+  lines.push(
+    assessment?.rating != null ? L.sections.dayRatingLine(assessment.rating) : L.sections.dayRatingNone,
+  );
+  lines.push('');
+
+  // ── Legacy scales (11 dimensions, no longer collected) ──
   // Scale labels (m.label) stay German domain identifiers — the app owner
   // named them so and the statistics tab uses them identically; rerouting
   // would decouple the dream context from the well-being tab. Instead, the
-  // polarity label is emitted in the target language.
-  lines.push(L.sections.scales);
+  // polarity label is emitted in the target language. Days without legacy
+  // values get no section at all.
   let scores: Record<string, number> = {};
   if (assessment) {
     try {
@@ -454,17 +468,16 @@ export function gatherDreamContext(date: string, lang: 'de' | 'en' = 'de'): Drea
     }
   }
   const hasScores = METRICS.some((m) => typeof scores[m.key] === 'number');
-  if (!hasScores) {
-    lines.push(L.sections.scalesNoAssessment);
-  } else {
+  if (hasScores) {
+    lines.push(L.sections.legacyScales);
     lines.push(L.sections.scalesPolarityHint);
     for (const m of METRICS) {
       const v = scores[m.key];
       const pol = m.polarity === 'positive' ? L.sections.scalesPolarityPositive : L.sections.scalesPolarityNegative;
       lines.push(L.sections.scaleLine(m.label, typeof v === 'number' ? v : '—', pol));
     }
+    lines.push('');
   }
-  lines.push('');
 
 // ── Hermes agent's daily report (POST /api/report/new, 03:30 cron) ──
   // Delivered by the Hermes agent shortly after midnight and describes what
@@ -520,7 +533,8 @@ export function gatherDreamContext(date: string, lang: 'de' | 'en' = 'de'): Drea
 
   lines.push(L.sections.closing(localLabel));
 
-  const hasContent = intakes.length > 0 || hasScores || habit != null || todayReport != null;
+  const hasContent =
+    intakes.length > 0 || hasScores || assessment?.rating != null || habit != null || todayReport != null;
   return { date, label: localLabel, prompt: lines.join('\n'), hasContent };
 }
 

@@ -44,22 +44,19 @@ export const components = {
   'components.sentDreamDrawer.voice.sent': 'sent',
   'components.sentDreamDrawer.meta.sentAt': 'Sent',
 
-  // ── AssessmentSheet (daily scales) ──
+  // ── AssessmentSheet (day rating + short note) ──
   'components.assessmentSheet.title': 'Daily assessment',
   'components.assessmentSheet.subtitle': '{date} · {when}',
-  'components.assessmentSheet.subtitleToday': '{date} · {today}',
-  'components.assessmentSheet.counter': '{filled}/{total} recorded',
-  'components.assessmentSheet.counterLabel': 'recorded',
   'components.assessmentSheet.later': 'Later',
   'components.assessmentSheet.savedToast': 'Daily assessment saved',
-  'components.assessmentSheet.savedDetail': '{date} · {filled}/{total} values',
+  'components.assessmentSheet.savedDetail': '{date} · {rating}/10',
   'components.assessmentSheet.failedToast': 'Save failed',
   'components.assessmentSheet.promptToday':
-    'Night medication is logged. How was today? Scale 1–10.',
-  'components.assessmentSheet.promptPast': 'Add or adjust values for {when}. Scale 1–10.',
-  'components.assessmentSheet.promptFuture': 'Plan values for the upcoming consumption day. Scale 1–10.',
-  'components.assessmentSheet.carriedHint':
-    'Values carried over from the last entry — only adjust what changed.',
-  'components.assessmentSheet.notePlaceholder':
-    'Note for the day (optional) — observations, triggers, context …',
+    'Night medication is logged. How good was today? Scale 1–10.',
+  'components.assessmentSheet.promptPast': 'Add or adjust the rating for {when}. Scale 1–10.',
+  'components.assessmentSheet.promptFuture': 'Plan the rating for the upcoming consumption day. Scale 1–10.',
+  'components.assessmentSheet.notePlaceholder': 'Short note for the day (optional) …',
+  'components.assessmentSheet.legacyHeading': 'Legacy scales (archive)',
+  'components.assessmentSheet.legacyHint':
+    'These 11 scales are no longer collected. The values of this day are kept.',
 } as const;

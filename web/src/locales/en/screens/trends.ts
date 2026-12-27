@@ -6,7 +6,7 @@
  */
 export const trends = {
   // ── page header ──
-  'trends.eyebrow': '{count} assessments · {range} days',
+  'trends.eyebrow': '{count} · {range} days',
   'trends.eyebrowCount.one': '{count} assessment',
   'trends.eyebrowCount.many': '{count} assessments',
 
@@ -20,18 +20,19 @@ export const trends = {
   'trends.empty.action': 'Add assessment',
 
   // ── charts section ──
-  'trends.charts.heading': '11 scales — trends',
+  'trends.charts.heading': 'Day rating — trend',
+  'trends.charts.legacyHeading': 'Legacy scales — trends (archive)',
 
   // ── today hero ──
   'trends.today.eyebrow': 'Today · {date}',
-  'trends.today.filled': '{filled}/{total} scores · avg {avg}',
-  'trends.today.filledNoAvg': '{filled}/{total} scores',
-  'trends.today.empty': 'Not logged yet',
+  'trends.today.rating': '{rating}/10',
+  'trends.today.empty': 'Not rated yet',
 
   // ── row meta ──
   'trends.row.meta': '{date} · {relative}',
-  'trends.row.summaryWithAvg': '{filled}/{total} · avg {avg}',
-  'trends.row.summaryNoAvg': '{filled}/{total}',
+  'trends.row.rating': '{rating}/10',
+  'trends.row.legacy.one': '· {count} legacy value',
+  'trends.row.legacy.many': '· {count} legacy values',
 
   // ── date picker sheet ──
   'trends.picker.title': 'Add assessment',

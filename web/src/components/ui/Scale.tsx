@@ -14,7 +14,11 @@ interface ScaleProps {
 /** 1–10 Segment-Skala, per Tipp oder Wischen bedienbar. */
 export function Scale({ value, onChange, polarity, ariaLabel }: ScaleProps) {
   const barRef = useRef<HTMLDivElement>(null);
-  const lastRef = useRef<number | null>(value);
+  // The last value sent during the current gesture (a press/drag or a key
+  // press), so a drag does not fire for every pixel. A new gesture resets it,
+  // so tapping the number that is already shown still counts after the parent
+  // changed the value (another day, a reload).
+  const sentRef = useRef<number | null>(null);
 
   const valueFromX = (clientX: number): number => {
     const el = barRef.current;
@@ -25,8 +29,8 @@ export function Scale({ value, onChange, polarity, ariaLabel }: ScaleProps) {
   };
 
   const commit = (v: number) => {
-    if (v !== lastRef.current) {
-      lastRef.current = v;
+    if (v !== sentRef.current) {
+      sentRef.current = v;
       haptics.select();
       onChange(v);
     }
@@ -46,6 +50,7 @@ export function Scale({ value, onChange, polarity, ariaLabel }: ScaleProps) {
       className="flex gap-1 select-none touch-none cursor-pointer"
       onPointerDown={(e) => {
         (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+        sentRef.current = null;
         commit(valueFromX(e.clientX));
       }}
       onPointerMove={(e) => {
@@ -53,8 +58,14 @@ export function Scale({ value, onChange, polarity, ariaLabel }: ScaleProps) {
         commit(valueFromX(e.clientX));
       }}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') commit(Math.min(10, (value ?? 0) + 1));
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') commit(Math.max(1, (value ?? 11) - 1));
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+          sentRef.current = null;
+          commit(Math.min(10, (value ?? 0) + 1));
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+          sentRef.current = null;
+          commit(Math.max(1, (value ?? 11) - 1));
+        }
       }}
     >
       {Array.from({ length: 10 }, (_, i) => {

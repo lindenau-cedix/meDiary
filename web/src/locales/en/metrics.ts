@@ -29,6 +29,13 @@ export const metrics = {
   'metric.pain': 'Pain / physical discomfort',
   'metric.pain.short': 'Pain',
 
+  // ── day rating (the one current scale) ──
+  'dayRating.label': 'How good was the day?',
+  'dayRating.short': 'Day',
+  'dayRating.low': 'bad',
+  'dayRating.high': 'great',
+  'legacy.label': 'Legacy scales',
+
   // ── scale anchors ──
   'anchor.veryBad': 'very poor',
   'anchor.restful': 'restful',

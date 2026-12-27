@@ -224,8 +224,9 @@ export const api = {
   assessments: {
     list: (from?: string, to?: string) => request<Assessment[]>(`/api/assessments${qs({ from, to })}`),
     get: (date: string) => request<Assessment>(`/api/assessments/${date}`),
-    save: (date: string, scores: Record<string, number>, note?: string | null) =>
-      request<Assessment>(`/api/assessments/${date}`, { method: 'PUT', body: JSON.stringify({ scores, note }) }),
+    /** Only the fields that are passed are written; `scores` keeps the legacy scales. */
+    save: (date: string, body: { rating?: number | null; note?: string | null; scores?: Record<string, number> }) =>
+      request<Assessment>(`/api/assessments/${date}`, { method: 'PUT', body: JSON.stringify(body) }),
     remove: (date: string) => request<void>(`/api/assessments/${date}`, { method: 'DELETE' }),
   },
 

@@ -10,7 +10,7 @@ import { useToast } from '../components/Toaster';
 import { VBars, HBars, Punchcard, DaypartChart, DualAxis, type HBarItem, type PunchSelection } from '../components/charts';
 import { cx } from '../lib/cx';
 import { haptics } from '../lib/haptics';
-import { metricList } from '../lib/metrics';
+import { dayRatingMetric, metricList } from '../lib/metrics';
 import { daypartList } from '../lib/plan';
 import { useT, type MessageKey } from '../lib/i18n';
 import { dateNDaysAgo, todayStr, formatDayLabel, formatDayShort, colorForName } from '../lib/format';
@@ -79,6 +79,7 @@ export function StatistikScreen() {
   // Labels that depend on the active locale — call them in render so a
   // language switch produces fresh strings.
   const metrics = useMemo(() => metricList(), []);
+  const ratingMetric = dayRatingMetric();
   const dayparts = useMemo(() => daypartList(), []);
   const daypartLabel = useMemo(() => {
     const m: Record<string, string> = {};
@@ -160,8 +161,9 @@ export function StatistikScreen() {
   // ── Wellbeing correlation ──
   const [wellKey, setWellKey] = useState<string>('');
   const wellStat = rank.find((r) => r.key === wellKey) ?? rank[0] ?? null;
-  const [metricKey, setMetricKey] = useState<string>('sleep_quality');
-  const metric = metrics.find((m) => m.key === metricKey) ?? metrics[0];
+  // The day rating is the default; the former scales stay selectable below it.
+  const [metricKey, setMetricKey] = useState<string>(ratingMetric.key);
+  const metric = metricKey === ratingMetric.key ? ratingMetric : metrics.find((m) => m.key === metricKey) ?? ratingMetric;
   const assessmentByDate = useMemo(() => new Map(assessments.map((a) => [a.date, a])), [assessments]);
 
   const wellData = useMemo(() => {
@@ -169,7 +171,11 @@ export function StatistikScreen() {
     const own = rangeIntakes.filter((i) => nameKey(i.substanceName) === wellStat.key);
     const series = dailyDoseSeries(own, days);
     const dose = series.days.map((d) => d.value);
-    const metricVals = days.map((d) => assessmentByDate.get(d)?.scores[metric.key] ?? null);
+    const metricVals = days.map((d) => {
+      const a = assessmentByDate.get(d);
+      if (!a) return null;
+      return metricKey === ratingMetric.key ? a.rating ?? null : a.scores[metric.key] ?? null;
+    });
     // Correlation across days WITH a score (dose 0 on no-intake days is real).
     const xs: number[] = [];
     const ys: number[] = [];
@@ -180,7 +186,7 @@ export function StatistikScreen() {
       }
     });
     return { series, dose, metricVals, r: pearson(xs, ys), pairs: xs.length };
-  }, [wellStat, rangeIntakes, days, assessmentByDate, metric.key]);
+  }, [wellStat, rangeIntakes, days, assessmentByDate, metric.key, metricKey, ratingMetric.key]);
 
   // ── Active-ingredient balance (AI profiles) ──
   const { data: ingredients } = useIngredients();
@@ -561,7 +567,24 @@ export function StatistikScreen() {
             subtitle={t('stats.wellbeing.subtitle')}
           >
             <SubstanceChips items={rank} activeKey={wellStat?.key} onPick={setWellKey} />
-            <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 mt-2 pb-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 mt-2 pb-1">
+              {[ratingMetric].map((m) => (
+                <button
+                  key={m.key}
+                  onClick={() => { haptics.select(); setMetricKey(m.key); }}
+                  className={cx(
+                    'press shrink-0 rounded-full h-8 px-3 text-[13px] font-medium ring-1 transition-colors',
+                    m.key === metric.key
+                      ? 'bg-accent text-accent-fg ring-transparent'
+                      : 'bg-surface text-ink-muted ring-line hover:bg-surface2',
+                  )}
+                >
+                  {m.short}
+                </button>
+              ))}
+              {metrics.length > 0 && (
+                <span className="shrink-0 pl-1 text-[11px] text-ink-faint">{t('legacy.label')}</span>
+              )}
               {metrics.map((m) => (
                 <button
                   key={m.key}

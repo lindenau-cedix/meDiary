@@ -66,7 +66,7 @@ export const stats = {
   'stats.adherence.subtitle': 'Anteil planmäßiger Einnahmen je Tag (Substanz & Dosis stimmen mit dem wirksamen Plan überein)',
   'stats.adherence.average': 'im Schnitt',
   'stats.wellbeing.title': 'Substanz × Wohlbefinden',
-  'stats.wellbeing.subtitle': 'Tages-Dosis gegen eine 11-Skalen-Dimension',
+  'stats.wellbeing.subtitle': 'Tages-Dosis gegen die Tagesbewertung oder eine alte Skala',
   'stats.wellbeing.dose': '{name} (Dosis)',
   'stats.wellbeing.correlation.none': 'kein erkennbarer Zusammenhang',
   'stats.wellbeing.correlation.weakPositive': 'schwacher, gleichläufiger Zusammenhang',

@@ -6,7 +6,8 @@ touch-first frontend for **PC, iPad, and Android (as an APK)**.
 meDiary records intake events with a single tap, maintains a **versioned
 medication plan** (including "what was different X days ago?"), auto-applies
 default notes from a `DEFAULTS.md`, and — after the night medication is taken
-— prompts you for an **11-scale daily assessment** (1–10).
+— prompts you for a **day rating** (one 1–10 scale: how good the day was) and a
+short note. The 11 former scales stay in the data as legacy values.
 
 The UI is available in German and English, auto-detected from the browser with
 a switcher in Settings; German remains the fallback.
@@ -31,15 +32,18 @@ meDiary/
 | Date/time pre-filled to **now** | Composer with "Now" reset |
 | Plan editable in the frontend | Fully editable plan editor (new version) |
 | Intakes view | History grouped by day, filterable |
-| Night med → 11 scales 1–10 | Automatically triggered assessment sheet |
+| Night med → day rating 1–10 + short note | Automatically triggered assessment sheet |
 | **Hermes agent daily report** | `POST /api/report/new` (03:30 cron upsert per consumption day); appears in the **diary info sub-tab** and in the **dream context** (so M3 knows about coding/cron/deploys of the day) |
 | Top-quality, not "cheap" design | Custom "pharmacy" design system, light/dark |
 | PC / iPad / Android, light & fast | Responsive touch UI, safe areas, haptics, APK |
 
-The 11 daily scales (order matches `import/konsum_tagebuch_skalen.md`):
-**sleep quality, fatigue/exhaustion, stability, psychotic/detached-from-reality,
-mood, daily functioning, anxiety/internal tension, craving/addiction pressure,
-overstimulation/feeling driven, sedation/drowsiness, pain/physical complaints.**
+Legacy: the 11 former daily scales (order matches
+`import/konsum_tagebuch_skalen.md`): **sleep quality, fatigue/exhaustion,
+stability, psychotic/detached-from-reality, mood, daily functioning,
+anxiety/internal tension, craving/addiction pressure, overstimulation/feeling
+driven, sedation/drowsiness, pain/physical complaints.** They are no longer
+collected; days that were logged with them keep their values, shown read-only
+in the assessment sheet and behind a toggle in the trends.
 
 ---
 
@@ -135,7 +139,7 @@ already incorporated) and only fills gaps with `entries.jsonl`:
 |---|---|
 | `medikations_akutverlauf.md` | Acute / as-needed intakes (primary, timed) |
 | `medikationsplan_verlauf.md` | Versioned plan (full snapshots + deltas, chronological) |
-| `konsum_tagebuch_skalen.md` | Daily assessments (11 scales; 10- or 11-value lines) |
+| `konsum_tagebuch_skalen.md` | Legacy daily assessments (11 scales; 10- or 11-value lines) |
 | `entries.jsonl` | **Gap filler**: scheduled intakes + everything the Markdown logs don't cover (e.g. 09.06); corrections |
 
 On overlap **Markdown wins**: a jsonl entry is skipped if the same
@@ -251,7 +255,8 @@ instead of a separate chore.
 ## Nightly "Dreaming" (daily assessment via MiniMax M3)
 
 Every night at **04:20** the server sends the day's context (plan, intakes,
-wake time, notes, 11 scales) to **MiniMax M3** and saves the result as a
+wake time, notes, the day rating, legacy scales when the day has any) to
+**MiniMax M3** and saves the result as a
 "dream" per day. Without an API key nothing changes — the scheduler simply
 doesn't start, the display continues to work.
 
@@ -287,7 +292,7 @@ npm --prefix server run dream -- --date=2026-06-16  # specific day
 
 ### Hermes agent daily report → dream + info sub-tab
 
-In addition to the 11 scales and notes, the nightly "dreaming" knows about a
+In addition to the day rating and notes, the nightly "dreaming" knows about a
 **Hermes agent daily report**: what the agent did during the day (coding
 sessions, cron runs, deploys, errors, …). The report is delivered by the
 **03:30 Berlin cron** via `POST /api/report/new` and flows to three places:
@@ -331,7 +336,7 @@ curl -sS -X POST "${MEDIARY_URL}/api/report/new" \
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Status |
-| `GET` | `/api/metrics` | Definition of the 11 scales |
+| `GET` | `/api/metrics` | Definition of the legacy scales |
 | `GET/POST` | `/api/substances` | List/create substances |
 | `PATCH/DELETE` | `/api/substances/:id` | Edit / archive (`?hard=true` deletes) |
 | `GET/POST` | `/api/intakes` | Read / create intakes (DEFAULTS logic) |
@@ -341,8 +346,8 @@ curl -sS -X POST "${MEDIARY_URL}/api/report/new" \
 | `GET` | `/api/plan/diff?days=N` | Diff vs. "N days ago" |
 | `GET` | `/api/plan/versions` | Version history |
 | `PUT` | `/api/plan` | Save a new plan version |
-| `GET` | `/api/assessments?from=&to=` | Daily assessments (for trends) |
-| `GET/PUT/DELETE` | `/api/assessments/:date` | Read / save / delete assessment |
+| `GET` | `/api/assessments?from=&to=` | Daily assessments (for trends): `{ date, rating, scores, note }` |
+| `GET/PUT/DELETE` | `/api/assessments/:date` | Read / save / delete assessment. `PUT` body `{ rating?: 1–10 \| null, note?: string \| null, scores? }` — only the fields that are sent are written, so the rating never drops legacy scales and an old client that sends only `scores` keeps the rating |
 | `GET/PUT` | `/api/defaults` | Read / write DEFAULTS.md |
 | `GET` | `/api/defaults/check` | DEFAULTS compliance report (all substances with/without entry) |
 | `GET` | `/api/diary/notes?from=&to=` | Short version: notes per consumption day (intake notes + assessment + wake time + **Hermes agent daily report**) |
@@ -406,7 +411,7 @@ already allowed via the Capacitor configuration (`cleartext`).
 - `substances` — tappable list (color, `is_night_med`; default amount lives in `DEFAULTS.md`, not in the DB)
 - `intakes` — intakes (timestamp, substance snapshot, amount, notes)
 - `plan_versions` / `plan_items` — versioned plan (morning/noon/evening/night)
-- `daily_assessments` — daily assessment per date (11 scales as JSON)
+- `daily_assessments` — daily assessment per date (`rating` 1–10 + `note`; legacy 11 scales as JSON in `scores`)
 - `daily_habits` — daily wake time (`wake_first_unix`, `wake_last_unix`)
 - `daily_reports` — **Hermes agent daily report** per consumption day (`report` free text, `source` marker) — submitted via `POST /api/report/new`, flows into dream + info sub-tab + AI diary
 - `dreams` — nightly AI assessment per day

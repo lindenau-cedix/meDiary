@@ -35,6 +35,9 @@ export interface DiaryIntakeEntry {
 }
 
 export interface DiaryDayAssessment {
+  /** Tagesbewertung 1–10 (höher = besser); null = nicht bewertet. */
+  rating: number | null;
+  /** Legacy: die 11 alten Skalen, sofern für den Tag erfasst. */
   scores: Record<string, number>;
   note: string | null;
 }
@@ -152,8 +155,9 @@ export function gatherDiaryDays(opts?: { from?: string; to?: string }): DiaryDay
     const clean: Record<string, number> = {};
     for (const m of METRICS) if (typeof scores[m.key] === 'number') clean[m.key] = scores[m.key];
     const note = a.note && a.note.trim() ? a.note.trim() : null;
-    if (Object.keys(clean).length === 0 && !note) continue;
-    ensure(a.date).assessment = { scores: clean, note };
+    const rating = typeof a.rating === 'number' ? a.rating : null;
+    if (Object.keys(clean).length === 0 && !note && rating == null) continue;
+    ensure(a.date).assessment = { rating, scores: clean, note };
   }
 
   for (const h of habits) {
@@ -281,7 +285,8 @@ type DiaryLang = 'de' | 'en';
 const DIARY_LABELS: Record<DiaryLang, {
   dateLine: (label: string) => string;
   intakesHeader: string;
-  assessmentHeader: string;
+  assessmentRatingLine: (rating: number) => string;
+  legacyHeader: string;
   assessmentNoteLine: (text: string) => string;
   habitHeader: (parts: string) => string;
   habitFull: (first: string, last: string, hours: string) => string;
@@ -294,7 +299,8 @@ const DIARY_LABELS: Record<DiaryLang, {
   de: {
     dateLine: (label) => `Datum: ${label}`,
     intakesHeader: 'Einnahmen:',
-    assessmentHeader: 'Tagesbild (Skala 1–10):',
+    assessmentRatingLine: (rating) => `Tagesbewertung: ${rating}/10`,
+    legacyHeader: 'Alte Skalen (1–10, Archiv):',
     assessmentNoteLine: (text) => `Tagesnotiz: ${text}`,
     habitHeader: (parts) => `Gewohnheiten: ${parts}.`,
     habitFull: (first, last, hours) => `Wachzeit ${first}–${last} (≈ ${hours} h wach)`,
@@ -309,7 +315,8 @@ const DIARY_LABELS: Record<DiaryLang, {
   en: {
     dateLine: (label) => `Date: ${label}`,
     intakesHeader: 'Intakes:',
-    assessmentHeader: 'Daily assessment (scale 1–10):',
+    assessmentRatingLine: (rating) => `Day rating: ${rating}/10`,
+    legacyHeader: 'Legacy scales (1–10, archive):',
     assessmentNoteLine: (text) => `Daily note: ${text}`,
     habitHeader: (parts) => `Habits: ${parts}.`,
     habitFull: (first, last, hours) => `Wake time ${first}–${last} (≈ ${hours} h awake)`,
@@ -401,9 +408,13 @@ function buildDayPrompt(day: DiaryDay, lang: DiaryLang = 'de'): string {
     lines.push('');
   }
   if (day.assessment) {
+    if (day.assessment.rating != null) {
+      lines.push(L.assessmentRatingLine(day.assessment.rating));
+      lines.push('');
+    }
     const scoreKeys = Object.keys(day.assessment.scores);
     if (scoreKeys.length) {
-      lines.push(L.assessmentHeader);
+      lines.push(L.legacyHeader);
       for (const m of METRICS) {
         const v = day.assessment.scores[m.key];
         if (typeof v === 'number') lines.push(`- ${METRIC_LABEL.get(m.key) ?? m.key}: ${v}`);

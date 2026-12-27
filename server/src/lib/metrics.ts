@@ -1,6 +1,10 @@
 /**
- * Die 11 Tages-Assessment-Dimensionen, die nach Einnahme der
- * Nachtmedikation auf einer Skala von 1–10 abgefragt werden.
+ * LEGACY — die 11 Tages-Assessment-Dimensionen, die früher nach Einnahme der
+ * Nachtmedikation auf einer Skala von 1–10 abgefragt wurden. Sie werden nicht
+ * mehr erhoben; die Werte bleiben für alte Tage und die Statistik erhalten.
+ *
+ * Aktuell gibt es nur noch EINE Skala: die Tagesbewertung (`rating` in
+ * `daily_assessments`, siehe DAY_RATING_MIN/MAX).
  *
  * `polarity`:
  *   'positive' = hoher Wert ist gut  (z. B. Schlafqualität)
@@ -41,6 +45,10 @@ export const METRICS: readonly MetricDef[] = [
 ] as const;
 
 export const METRIC_KEYS = METRICS.map((m) => m.key);
+
+/** Die aktuelle Tagesbewertung: eine Skala 1–10, höher = besser. */
+export const DAY_RATING_MIN = 1;
+export const DAY_RATING_MAX = 10;
 
 export function isValidScores(scores: Record<string, unknown>): boolean {
   return Object.entries(scores).every(
