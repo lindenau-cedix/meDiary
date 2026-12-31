@@ -22,7 +22,7 @@ import {
   todayStr,
   relativeDays,
 } from '../lib/format';
-import { daypartList, planFieldLabel, hasAnyDosing, type DaypartKey } from '../lib/plan';
+import { daypartList, planFieldLabel, type DaypartKey } from '../lib/plan';
 import { useT } from '../lib/i18n';
 import { usePlan, usePlanDiff, usePlanVersions, useSavePlan, useSubstances } from '../lib/queries';
 import { api } from '../lib/api';
@@ -147,8 +147,8 @@ export function PlanScreen() {
           )}
 
           <div className="space-y-2.5">
-            {items.map((item, i) => (
-              <PlanItemCard key={i} item={item} color={colorFor(item.substanceName)} dayparts={dayparts} />
+            {dayparts.map((d) => (
+              <PlanSlotCard key={d.key} daypart={d} items={items} colorFor={colorFor} />
             ))}
           </div>
 
@@ -229,56 +229,58 @@ export function PlanScreen() {
   );
 }
 
-function PlanItemCard({
-  item,
-  color,
-  dayparts,
+/**
+ * One time of day ("Morgens", "Morgens 2", …) with every substance that is
+ * due then, each with its dose for that slot. The plan is read by time, not
+ * by substance: a substance that is due three times a day shows up in three
+ * lines, and a time with nothing due stays an empty line.
+ */
+function PlanSlotCard({
+  daypart,
+  items,
+  colorFor,
 }: {
-  item: PlanItem;
-  color?: string;
-  dayparts: { key: DaypartKey; label: string; short: string }[];
+  daypart: { key: DaypartKey; label: string; short: string };
+  items: PlanItem[];
+  colorFor: (name: string) => string | undefined;
 }) {
   const t = useT();
+  const entries = items.filter((item) => !!item[daypart.key]);
   return (
-    <Card className={cx('p-3.5', item.hidden && 'opacity-60')}>
-      <div className="flex items-center gap-3">
-        <SubstanceSeal name={item.substanceName} color={color} />
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-ink truncate">
-            {item.substanceName}
-            {item.strength && <span className="text-ink-muted font-normal"> · {item.strength}</span>}
-            {item.hidden && (
-              <span className="ml-2 rounded-full bg-surface2 text-ink-faint text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5">
-                {t('plan.hidden.badge')}
-              </span>
-            )}
-          </p>
-          {item.reason && <p className="text-xs text-ink-muted truncate">{item.reason}</p>}
-        </div>
-      </div>
-      {hasAnyDosing(item) && (
-        <div className="mt-3 grid grid-cols-5 gap-1.5">
-          {dayparts.map((d) => {
-            const val = item[d.key];
-            return (
-              <div
-                key={d.key}
-                className={cx(
-                  'rounded-xl py-1.5 text-center',
-                  val ? 'bg-primary-soft' : 'bg-surface2',
-                )}
-              >
-                <p className="text-[10px] uppercase tracking-wide text-ink-faint">{d.short}</p>
-                <p className={cx('text-sm font-semibold tabular', val ? 'text-primary' : 'text-ink-faint')}>
-                  {val || '–'}
+    <Card className="p-3.5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{daypart.label}</p>
+      {entries.length === 0 ? (
+        <p className="mt-1.5 text-sm text-ink-faint">–</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-hairline">
+          {entries.map((item, i) => (
+            <li
+              key={i}
+              className={cx('flex items-center gap-3 py-2 first:pt-0 last:pb-0', item.hidden && 'opacity-60')}
+            >
+              <SubstanceSeal name={item.substanceName} color={colorFor(item.substanceName)} size="sm" />
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-ink truncate">
+                  {item.substanceName}
+                  {item.strength && <span className="text-ink-muted font-normal"> · {item.strength}</span>}
+                  {item.hidden && (
+                    <span className="ml-2 rounded-full bg-surface2 text-ink-faint text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5">
+                      {t('plan.hidden.badge')}
+                    </span>
+                  )}
                 </p>
+                {(item.reason || item.notes) && (
+                  <p className="text-xs text-ink-muted truncate">
+                    {[item.reason, item.notes].filter(Boolean).join(' · ')}
+                  </p>
+                )}
               </div>
-            );
-          })}
-        </div>
-      )}
-      {item.notes && (
-        <p className="mt-2.5 text-[13px] text-ink-muted leading-snug border-l-2 border-line pl-2.5">{item.notes}</p>
+              <span className="shrink-0 rounded-xl bg-primary-soft px-2.5 py-1 text-sm font-semibold tabular text-primary">
+                {item[daypart.key]}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );
@@ -395,8 +397,8 @@ function SnapshotSheet({
         <div className="py-8 text-sm text-ink-faint text-center">{t('plan.snapshot.loading')}</div>
       ) : (
         <div className="space-y-2.5 pt-1">
-          {data.items.map((item, i) => (
-            <PlanItemCard key={i} item={item} color={colorFor(item.substanceName)} dayparts={dayparts} />
+          {dayparts.map((d) => (
+            <PlanSlotCard key={d.key} daypart={d} items={data.items} colorFor={colorFor} />
           ))}
         </div>
       )}

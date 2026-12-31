@@ -6,6 +6,15 @@
 
 ## Recent Changes (newest first)
 
+- **2026-12-31 — Plan screen: one line per time of day**:
+  - **Why:** the plan listed one card per substance with the five times as small columns; reading it
+    by time ("what do I take in the morning?") meant scanning every card.
+  - **Layout:** each time of day (Morgens, Morgens 2, Mittags, Abends, Nachts) is now its own card
+    listing every substance due then, with the dose for that slot as a chip on the right; a time
+    with nothing due stays an empty line. Strength, reason and notes stay with the substance;
+    hidden entries keep their badge and the show/hide switch. The version snapshot uses the same
+    layout; the editor is unchanged.
+
 - **2026-12-27 — Android app: sign in to Cloudflare Access in the browser**:
   - **Why:** the app runs from `https://localhost`, so its requests are cross-origin and carry no
     cookies; a server behind Cloudflare Access rejected them. Only the widget could pass Access,
