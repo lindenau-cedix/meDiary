@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Provider metadata for the 1×1 "meDiary Fast" widget: one widget per
+  substance, one fixed dose, every press logs it without a dialog.
+
+  `configure` launches `FastWidgetConfigActivity` as the first placement
+  step — the system creates the widget only after the activity returns
+  RESULT_OK. `updatePeriodMillis = 0`: the tile is redrawn by the provider
+  itself (after a press, after a configuration change).
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_sample"
+    android:previewImage="@drawable/widget_preview"
+    android:resizeMode="none"
+    android:widgetCategory="home_screen"
+    android:configure="app.mediary.widget.FastWidgetConfigActivity" />

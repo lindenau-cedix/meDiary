@@ -66,9 +66,11 @@ echo "[widget-install] Kotlin-Quellen kopiert"
 mkdir -p "$ANDROID_MAIN/res/xml" "$ANDROID_MAIN/res/layout" \
          "$ANDROID_MAIN/res/drawable" "$ANDROID_MAIN/res/values-de"
 cp "$HERE/app/src/main/res/xml/sample_widget_info.xml" "$ANDROID_MAIN/res/xml/"
+cp "$HERE/app/src/main/res/xml/fast_widget_info.xml" "$ANDROID_MAIN/res/xml/"
 cp "$HERE/app/src/main/res/layout/widget_sample.xml" "$ANDROID_MAIN/res/layout/"
 cp "$HERE/app/src/main/res/layout/activity_widget_config.xml" "$ANDROID_MAIN/res/layout/"
 cp "$HERE/app/src/main/res/layout/activity_intake_dialog.xml" "$ANDROID_MAIN/res/layout/"
+cp "$HERE/app/src/main/res/layout/activity_fast_widget_config.xml" "$ANDROID_MAIN/res/layout/"
 cp "$HERE/app/src/main/res/drawable/widget_background.xml" "$ANDROID_MAIN/res/drawable/"
 cp "$HERE/app/src/main/res/drawable/widget_preview.xml" "$ANDROID_MAIN/res/drawable/"
 # Standalone file: only widget strings, so it is copied as a whole.
@@ -138,6 +140,30 @@ entries = [
         android:noHistory="true"
         android:label="@string/widget_dialog_label"
         android:theme="@style/Theme.AppCompat.Light.Dialog" />
+""",
+    ),
+    (
+        "app.mediary.widget.FastWidgetConfigActivity",
+        """    <activity
+        android:name="app.mediary.widget.FastWidgetConfigActivity"
+        android:exported="true"
+        android:label="@string/widget_fast_config_label"
+        android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />
+""",
+    ),
+    (
+        "app.mediary.widget.FastWidgetProvider",
+        """    <receiver
+        android:name="app.mediary.widget.FastWidgetProvider"
+        android:exported="true"
+        android:label="@string/widget_fast_label">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/fast_widget_info" />
+    </receiver>
 """,
     ),
     (

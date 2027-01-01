@@ -56,6 +56,25 @@
         android:label="@string/widget_dialog_label"
         android:theme="@style/Theme.AppCompat.Light.Dialog" />
 
+    <!-- Fast widget: substance plus a fixed dose, one press logs it. -->
+    <activity
+        android:name="app.mediary.widget.FastWidgetConfigActivity"
+        android:exported="true"
+        android:label="@string/widget_fast_config_label"
+        android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />
+
+    <receiver
+        android:name="app.mediary.widget.FastWidgetProvider"
+        android:exported="true"
+        android:label="@string/widget_fast_label">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/fast_widget_info" />
+    </receiver>
+
     <receiver
         android:name="app.mediary.widget.SampleWidgetProvider"
         android:exported="true"

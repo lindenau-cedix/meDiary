@@ -22,12 +22,18 @@ Widget-Klassen müssen in `web/android/app/src/main/` ergänzt werden,
 | `app/src/main/java/app/mediary/widget/SampleWidgetProvider.kt` | AppWidgetProvider (RemoteViews + Tap-PendingIntent auf den Dialog) |
 | `app/src/main/java/app/mediary/widget/SampleWidgetConfigActivity.kt` | Konfigurations-Dialog beim Platzieren (Substanz wählen) |
 | `app/src/main/java/app/mediary/widget/IntakeDialogActivity.kt` | Dialog beim Tipp: Datum, Uhrzeit, Dosierung, Speichern |
+| `app/src/main/java/app/mediary/widget/FastWidgetProvider.kt` | AppWidgetProvider der Fast-Widgets (Klick → Broadcast) |
+| `app/src/main/java/app/mediary/widget/FastWidgetReceiver.kt` | Ein Klick: `POST /api/intakes` mit der festen Dosis, Toast, Kachel aktualisieren |
+| `app/src/main/java/app/mediary/widget/FastWidgetConfigActivity.kt` | Konfiguration: Substanz + Dosis pro Klick |
+| `app/src/main/java/app/mediary/widget/FastWidgetPrefs.kt` | Bindungen der Fast-Widgets (`mediary_fast_widgets`) |
 | `app/src/main/java/app/mediary/bridge/WidgetBridgePlugin.kt` | Capacitor-Plugin, das die API-URL aus dem WebView in die Prefs spiegelt |
 | `app/src/test/java/app/mediary/widget/IntakeDraftTest.kt` | JVM-Unit-Tests für `IntakeDraft` |
 | `app/src/main/res/xml/sample_widget_info.xml` | AppWidgetProvider-Metadaten (1×1, Konfig-Activity) |
 | `app/src/main/res/layout/widget_sample.xml` | RemoteViews-Layout (Substanzname + Dosis) |
 | `app/src/main/res/layout/activity_widget_config.xml` | Config-Activity-Layout (Spinner) |
 | `app/src/main/res/layout/activity_intake_dialog.xml` | Dialog-Layout (Datum, Uhrzeit, Dosierung) |
+| `app/src/main/res/layout/activity_fast_widget_config.xml` | Config-Layout der Fast-Widgets (Substanz + Dosis) |
+| `app/src/main/res/xml/fast_widget_info.xml` | AppWidgetProvider-Metadaten der Fast-Widgets |
 | `app/src/main/res/drawable/widget_background.xml` | Rounded-Background-Form (Farbe zur Laufzeit) |
 | `app/src/main/res/drawable/widget_preview.xml` | Vektor-Vorschaubild für den Widget-Picker |
 | `app/src/main/res/values/strings.xml`, `values-de/strings.xml` | Widget-Strings (EN/DE) |
@@ -85,6 +91,19 @@ Projekt):
    (passend zu Capacitors Java-17) sowie OkHttp, kotlinx-coroutines und
    `org.json` für die Unit-Tests — jeweils nur, wenn noch nicht vorhanden.
 6. Kopiert die Unit-Tests nach `web/android/app/src/test/java/app/mediary/widget/`.
+
+## Fast-Widgets
+
+Die zweite 1×1-Kachel heißt **„meDiary Fast"**: Beim Platzieren Substanz
+wählen und die Dosis festlegen (vorbelegt mit dem Wert aus DEFAULTS.md, frei
+editierbar; leer = der Server nimmt die Standarddosis). Jeder Klick
+protokolliert genau diese Dosis mit der aktuellen Uhrzeit — **ohne Dialog**:
+`FastWidgetReceiver` schickt `POST /api/intakes` mit `takenAt = jetzt`, zeigt
+einen Toast und die Kachel merkt sich die Uhrzeit des letzten Klicks
+(„50 mg · ✓ 18:30"). Ein Klick = ein Eintrag; die Einnahme ist eine ganz
+normale und in der App wie jede andere sichtbar. Datum/Uhrzeit lassen sich
+bei Fast-Widgets nachträglich nur in der App ändern — für einen anderen
+Zeitpunkt oder eine andere Dosis gibt es die Dialog-Widgets.
 
 ## JS-Bridge
 

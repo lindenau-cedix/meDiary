@@ -6,6 +6,15 @@
 
 ## Recent Changes (newest first)
 
+- **2027-01-01 — Fast-Widgets: one press, one entry**:
+  - **What:** a second 1×1 widget type, "meDiary Fast". When placing it you pick the substance and
+    set the dose (prefilled from DEFAULTS.md; empty = the server's default dose). Every press logs
+    exactly that dose with the current time — no dialog. The tile shows the substance, the dose
+    and the time of the last press; a Toast confirms.
+  - **Native sources** (`web/android-native-src`): `FastWidgetProvider`, `FastWidgetReceiver`
+    (press → `POST /api/intakes`), `FastWidgetConfigActivity`, `FastWidgetPrefs`; the toast and
+    tile labels live in `IntakeDraft` (unit-tested). The dialog widgets are unchanged.
+
 - **2027-01-01 — Automatic plan entries removed; plan entries are logged by hand again**:
   - **Why:** the user wants to log every plan entry themselves.
   - **Removed:** `server/src/lib/plan_auto.ts` (scheduler + generator), its start in

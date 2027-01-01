@@ -77,6 +77,37 @@ class IntakeDraftTest {
     }
 
     @Test
+    fun timeLabel_shows_day_month_and_time() {
+        assertEquals("27.12. 18:05", IntakeDraft.timeLabel("2026-12-27T18:05:00"))
+        assertEquals("01.01. 07:03", IntakeDraft.timeLabel("2026-01-01T07:03:00"))
+    }
+
+    @Test
+    fun timeLabel_leaves_anything_else_alone() {
+        assertEquals("nope", IntakeDraft.timeLabel("nope"))
+    }
+
+    @Test
+    fun summary_names_the_substance_the_amount_and_the_time() {
+        assertEquals(
+            "Quetiapin 50 mg · 27.12. 18:05",
+            IntakeDraft.summary("Quetiapin", "50 mg", "2026-12-27T18:05:00", "default dose"),
+        )
+        assertEquals(
+            "Quetiapin default dose · 27.12. 18:05",
+            IntakeDraft.summary("Quetiapin", null, "2026-12-27T18:05:00", "default dose"),
+        )
+    }
+
+    @Test
+    fun fastTileLine_shows_the_dose_and_then_the_last_press() {
+        assertEquals("50 mg", IntakeDraft.fastTileLine("50 mg", null, "default dose"))
+        assertEquals("default dose", IntakeDraft.fastTileLine(null, null, "default dose"))
+        assertEquals("default dose", IntakeDraft.fastTileLine("  ", null, "default dose"))
+        assertEquals("50 mg · ✓ 18:05", IntakeDraft.fastTileLine("50 mg", "2026-12-27T18:05:00", "default dose"))
+    }
+
+    @Test
     fun parseSubstances_reads_the_default_dose_and_color() {
         val list = IntakeDraft.parseSubstances(
             """[{"id":3,"name":"Quetiapin","defaultDose":"50 mg","color":"#6E62B6","unit":null},

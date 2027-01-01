@@ -162,7 +162,12 @@ class IntakeDialogActivity : AppCompatActivity() {
                 ApiClient.sendIntake(this@IntakeDialogActivity, b.substanceId, b.substanceName, amount, takenAt)
             }
             if (result.ok) {
-                toast(getString(R.string.widget_toast_success, entryLabel(b.substanceName, amount, takenAt)))
+                toast(
+                    getString(
+                        R.string.widget_toast_success,
+                        IntakeDraft.summary(b.substanceName, amount, takenAt, getString(R.string.widget_toast_default_intake)),
+                    ),
+                )
                 finish()
                 return@launch
             }
@@ -176,12 +181,6 @@ class IntakeDialogActivity : AppCompatActivity() {
             }
             if (result.status == 401 || (result.status == 0 && result.message == "no-api-base")) openApp()
         }
-    }
-
-    private fun entryLabel(name: String, amount: String?, takenAt: String): String {
-        val dose = amount ?: getString(R.string.widget_toast_default_intake)
-        val stamp = takenAt.substring(8, 10) + "." + takenAt.substring(5, 7) + ". " + takenAt.substring(11, 16)
-        return "$name $dose · $stamp"
     }
 
     private fun toast(text: String) {

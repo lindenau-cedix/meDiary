@@ -27,4 +27,10 @@
     <string name="widget_toast_no_widget_id">Keine Widget-ID</string>
     <string name="widget_toast_no_binding">Keine Widget-Konfiguration</string>
     <string name="widget_toast_default_intake">Standarddosis</string>
+
+    <string name="widget_fast_label">meDiary Fast</string>
+    <string name="widget_fast_config_label">Fast-Widget: Substanz und Dosis</string>
+    <string name="widget_fast_config_title">Fast-Widget</string>
+    <string name="widget_fast_config_dose_hint">Dosis pro Klick</string>
+    <string name="widget_fast_config_hint">Jeder Klick protokolliert diese Dosis sofort — ohne Dialog. Leer lassen, um die Dosis aus DEFAULTS.md zu verwenden.</string>
 </resources>

@@ -34,4 +34,10 @@
     <string name="widget_toast_no_widget_id">No widget ID</string>
     <string name="widget_toast_no_binding">No widget configuration</string>
     <string name="widget_toast_default_intake">default dose</string>
+
+    <string name="widget_fast_label">meDiary Fast</string>
+    <string name="widget_fast_config_label">Fast widget: substance and dose</string>
+    <string name="widget_fast_config_title">Fast widget</string>
+    <string name="widget_fast_config_dose_hint">Dose per press</string>
+    <string name="widget_fast_config_hint">Every press logs this dose right now — no dialog. Leave empty to use the dose from DEFAULTS.md.</string>
 </resources>

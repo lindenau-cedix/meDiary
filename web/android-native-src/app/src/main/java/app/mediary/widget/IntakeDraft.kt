@@ -61,6 +61,27 @@ object IntakeDraft {
         return sb.toString()
     }
 
+    /** "27.12. 18:30" for a [takenAt] stamp; anything shorter is returned unchanged. */
+    fun timeLabel(takenAt: String): String =
+        if (takenAt.length >= 16) {
+            "${takenAt.substring(8, 10)}.${takenAt.substring(5, 7)}. ${takenAt.substring(11, 16)}"
+        } else {
+            takenAt
+        }
+
+    /** "Quetiapin 50 mg · 27.12. 18:30" — what a toast shows after an entry was saved. */
+    fun summary(substanceName: String, amount: String?, takenAt: String, defaultAmount: String): String =
+        "$substanceName ${amount ?: defaultAmount} · ${timeLabel(takenAt)}"
+
+    /**
+     * Second line of a fast-widget tile: the fixed dose and, after a press,
+     * the time of the last entry ("50 mg · ✓ 18:30").
+     */
+    fun fastTileLine(dose: String?, lastTakenAt: String?, defaultAmount: String): String {
+        val amount = dose?.takeIf { it.isNotBlank() } ?: defaultAmount
+        return if (lastTakenAt.isNullOrBlank()) amount else "$amount · ✓ ${timeLabel(lastTakenAt).substringAfter(' ')}"
+    }
+
     /** Parses the array from `GET /api/substances`. */
     fun parseSubstances(json: String): List<Substance> {
         val arr = org.json.JSONArray(json)
