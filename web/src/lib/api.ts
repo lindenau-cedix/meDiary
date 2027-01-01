@@ -32,6 +32,7 @@ import type {
   WhatsappTarget,
   IngredientsState,
   IngredientsAnalyzeResult,
+  EffectCheckin,
 } from './types';
 import { mirrorApiBaseToWidgets } from './widgetBridge';
 import { hasNativeHttp, nativeFetch, type NativeFetchInit } from './nativeHttp';
@@ -326,6 +327,32 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(body),
       }),
+  },
+
+  /**
+   * Effect check-ins: reminders that ask, some time after an entry, how
+   * strong the effect is (1–10) and how you feel. Answering can schedule the
+   * next reminder (`nextDueAt`) or end the series (`null`).
+   */
+  effectCheckins: {
+    list: (status: 'pending' | 'answered' | 'cancelled' | 'all' = 'pending') =>
+      request<{ checkins: EffectCheckin[] }>(`/api/effect-checkins${qs({ status })}`),
+    due: () => request<{ checkins: EffectCheckin[]; now: string }>('/api/effect-checkins/due'),
+    get: (id: number) => request<{ checkin: EffectCheckin }>(`/api/effect-checkins/${id}`),
+    create: (body: {
+      intakeId?: number | null;
+      substanceId?: number | null;
+      substanceName: string;
+      amount?: string | null;
+      takenAt?: string;
+      dueAt: string;
+    }) => request<{ checkin: EffectCheckin }>('/api/effect-checkins', { method: 'POST', body: JSON.stringify(body) }),
+    answer: (id: number, body: { strength: number; note?: string | null; nextDueAt?: string | null }) =>
+      request<{ checkin: EffectCheckin; next: EffectCheckin | null }>(`/api/effect-checkins/${id}/answer`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    cancel: (id: number) => request<void>(`/api/effect-checkins/${id}`, { method: 'DELETE' }),
   },
 
   /**

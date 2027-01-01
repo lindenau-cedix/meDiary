@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
-import { Settings2, SquareTerminal, Plus, Check, Clock3, Moon, Sunrise, SunMedium, Sun, Sunset, ChevronRight, WifiOff, AlertCircle, GripVertical, ArrowUpDown, X } from 'lucide-react';
+import { Settings2, SquareTerminal, Plus, Check, Clock3, Moon, Sunrise, SunMedium, Sun, Sunset, ChevronRight, WifiOff, AlertCircle, GripVertical, ArrowUpDown, X, BellRing } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -15,11 +15,13 @@ import { cx } from '../lib/cx';
 import { haptics } from '../lib/haptics';
 import { greeting, nowLocalInput, consumptionToday, consumptionTodayOffset, formatFull, formatTime } from '../lib/format';
 import { activeIntlLocale, useT } from '../lib/i18n';
-import { useSubstances, useIntakes, useIntakeMutations, useSubstanceMutations, useDefaults, useCompliance, usePlan } from '../lib/queries';
-import { ApiError } from '../lib/api';
+import { useSubstances, useIntakes, useIntakeMutations, useSubstanceMutations, useDefaults, useCompliance, usePlan, useEffectCheckins, useEffectCheckinMutations } from '../lib/queries';
+import { ApiError, api } from '../lib/api';
+import { REMINDER_CHOICES, minutesFromNow, requestEffectCheckinPermission } from '../lib/effectCheckins';
+import { EffectCheckinSheet } from '../components/EffectCheckinSheet';
 import { isPlanIntake, planDoseIndex, nameKey } from '../lib/plan';
 import { useHidePlanEntries, visibleIntakes } from '../lib/hidePlanEntries';
-import type { Substance, PlanSlot, SubstanceDefault, IntakeBatchEntryInput } from '../lib/types';
+import type { Substance, PlanSlot, SubstanceDefault, IntakeBatchEntryInput, EffectCheckin } from '../lib/types';
 
 // localStorage key for the last chosen tile-sort mode in the "Heute" tab.
 const SORT_KEY_STORAGE = 'mediary.heute.sortKey';
@@ -82,6 +84,14 @@ export function QuickEntryScreen() {
   const [takenAt, setTakenAt] = useState(nowLocalInput());
   const [manageOpen, setManageOpen] = useState(false);
   const [assessment, setAssessment] = useState<{ open: boolean; date: string }>({ open: false, date: today });
+
+  // Effect check-in: a reminder some time after the entry, asking for the
+  // effect strength (1–10) and how it feels.
+  const [checkinOn, setCheckinOn] = useState(false);
+  const [checkinAt, setCheckinAt] = useState(() => minutesFromNow(60));
+  const [openCheckin, setOpenCheckin] = useState<EffectCheckin | null>(null);
+  const { data: pendingCheckins } = useEffectCheckins('pending');
+  const { cancel: cancelCheckin } = useEffectCheckinMutations();
 
   // Sort order: manual (drag & drop) vs. by frequency. `sortMode` is the
   // drag-editor mode (true = currently dragging); `sortKey` decides whether
@@ -276,6 +286,32 @@ export function QuickEntryScreen() {
         },
       });
       resetSelection();
+      if (checkinOn) {
+        // One reminder per entry that was just recorded; a failure here never
+        // loses the entries themselves.
+        const dueAt = checkinAt;
+        const results = await Promise.allSettled(
+          res.entries.map((e) =>
+            api.effectCheckins.create({
+              intakeId: e.intake.id,
+              substanceId: e.intake.substanceId,
+              substanceName: e.intake.substanceName,
+              amount: e.intake.amount,
+              takenAt: e.intake.takenAt,
+              dueAt,
+            }),
+          ),
+        );
+        if (results.some((r) => r.status === 'rejected')) {
+          haptics.warning();
+          toast.show({ tone: 'warning', message: t('quickEntry.effectCheckin.failed') });
+        } else {
+          toast.show({
+            message: t('quickEntry.effectCheckin.scheduled'),
+            detail: t('quickEntry.effectCheckin.scheduledDetail', { time: dueAt.slice(11, 16) }),
+          });
+        }
+      }
       if (res.nightMed && !res.assessmentExists && res.assessmentDate) {
         setTimeout(() => setAssessment({ open: true, date: res.assessmentDate! }), 280);
       }
@@ -431,6 +467,47 @@ export function QuickEntryScreen() {
                 onRemove={() => removeSelected(sub.id)}
               />
             ))}
+
+            <div className="rounded-2xl bg-surface2/50 ring-1 ring-line p-3 space-y-2.5">
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkinOn}
+                  onChange={(e) => {
+                    setCheckinOn(e.target.checked);
+                    if (e.target.checked) void requestEffectCheckinPermission();
+                  }}
+                  className="size-5 accent-primary"
+                />
+                <span className="text-sm font-medium text-ink">{t('quickEntry.effectCheckin.label')}</span>
+              </label>
+              {checkinOn && (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {REMINDER_CHOICES.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setCheckinAt(minutesFromNow(m))}
+                        className="press rounded-xl bg-surface px-3 h-9 text-xs font-semibold text-ink-muted hover:text-ink ring-1 ring-line"
+                      >
+                        {t('components.effectCheckin.inMinutes', { minutes: m })}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="datetime-local"
+                    value={checkinAt}
+                    onChange={(e) => setCheckinAt(e.target.value)}
+                    aria-label={t('quickEntry.effectCheckin.timeAria')}
+                    className="w-full bg-surface text-ink rounded-2xl px-4 h-11 ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-primary/55 tabular"
+                  />
+                  <p className="text-xs text-ink-muted pl-1">
+                    {t('quickEntry.effectCheckin.hint', { time: checkinAt.slice(11, 16) })}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         ) : (
           <p className="text-[13px] text-ink-faint leading-snug pl-1">
@@ -440,6 +517,35 @@ export function QuickEntryScreen() {
           </p>
         )}
       </Card>
+
+      {(pendingCheckins?.checkins.length ?? 0) > 0 && (
+        <Card className="mt-3 p-4 space-y-2">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.13em] text-ink-faint">
+            {t('quickEntry.effectCheckin.pendingTitle')}
+          </p>
+          {pendingCheckins!.checkins.map((c) => (
+            <div key={c.id} className="flex items-center gap-2.5">
+              <BellRing size={15} className="text-accent shrink-0" />
+              <button
+                type="button"
+                onClick={() => setOpenCheckin(c)}
+                className="flex-1 min-w-0 text-left text-sm text-ink truncate"
+              >
+                {c.substanceName}
+                {c.amount ? ` · ${c.amount}` : ''}
+                <span className="text-ink-muted tabular"> · {c.dueAt.slice(11, 16)}</span>
+              </button>
+              <button
+                onClick={() => cancelCheckin.mutate(c.id)}
+                aria-label={t('quickEntry.effectCheckin.cancelAria')}
+                className="press grid place-items-center size-7 rounded-lg text-ink-faint hover:text-ink hover:bg-surface2"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+        </Card>
+      )}
 
       {/* Substance grid */}
       <div className="mt-5 flex items-center justify-between px-1 mb-2.5 gap-3">
@@ -689,6 +795,7 @@ export function QuickEntryScreen() {
         date={assessment.date}
         onClose={() => setAssessment((a) => ({ ...a, open: false }))}
       />
+      <EffectCheckinSheet checkin={openCheckin} onClose={() => setOpenCheckin(null)} />
     </>
   );
 }

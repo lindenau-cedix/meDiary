@@ -23,6 +23,7 @@ export const qk = {
   whatsappQr: () => ['whatsapp', 'qr'] as const,
   whatsappTargets: () => ['whatsapp', 'targets'] as const,
   ingredients: () => ['ingredients'] as const,
+  effectCheckins: (status: string = 'pending') => ['effect-checkins', status] as const,
 };
 
 // ---------- Substances ----------
@@ -49,6 +50,38 @@ export function useSubstanceMutations() {
       onSuccess: invalidate,
     }),
     reorder: useMutation({ mutationFn: (ids: number[]) => api.substances.reorder(ids), onSuccess: invalidate }),
+  };
+}
+
+// ---------- Effect check-ins ----------
+
+export function useEffectCheckins(status: 'pending' | 'answered' | 'cancelled' | 'all' = 'pending') {
+  return useQuery({ queryKey: qk.effectCheckins(status), queryFn: () => api.effectCheckins.list(status) });
+}
+
+/** Pending check-ins whose time has come; polled so the prompt appears on its own. */
+export function useDueEffectCheckins() {
+  return useQuery({
+    queryKey: qk.effectCheckins('due'),
+    queryFn: () => api.effectCheckins.due(),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useEffectCheckinMutations() {
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['effect-checkins'] });
+  return {
+    create: useMutation({
+      mutationFn: (body: Parameters<typeof api.effectCheckins.create>[0]) => api.effectCheckins.create(body),
+      onSuccess: invalidate,
+    }),
+    answer: useMutation({
+      mutationFn: ({ id, ...body }: { id: number; strength: number; note?: string | null; nextDueAt?: string | null }) =>
+        api.effectCheckins.answer(id, body),
+      onSuccess: invalidate,
+    }),
+    cancel: useMutation({ mutationFn: (id: number) => api.effectCheckins.cancel(id), onSuccess: invalidate }),
   };
 }
 

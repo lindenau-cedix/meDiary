@@ -544,3 +544,24 @@ export interface IngredientsAnalyzeResult {
   errors: { names: string[]; error: string }[];
   state: IngredientsState;
 }
+
+/** A reminder to rate the effect of an entry some time after it was taken. */
+export interface EffectCheckin {
+  id: number;
+  intakeId: number | null;
+  /** The answered check-in this one follows up on, if any. */
+  parentId: number | null;
+  substanceId: number | null;
+  substanceName: string;
+  amount: string | null;
+  /** Local wall-clock time of the entry. */
+  takenAt: string;
+  /** Local wall-clock time the reminder is due. */
+  dueAt: string;
+  status: 'pending' | 'answered' | 'cancelled';
+  /** 1–10 once answered. */
+  strength: number | null;
+  note: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+}

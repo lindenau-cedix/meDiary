@@ -6,6 +6,18 @@
 
 ## Recent Changes (newest first)
 
+- **2027-01-01 — Effect check-ins: a reminder after an entry asks how it works**:
+  - **Create:** the entry composer has a tick box "Ask about the effect later" with quick choices
+    (30 / 60 / 120 / 240 minutes) and a free date/time. One reminder per recorded entry.
+  - **When it is due:** a notification (Android, local) or, in the browser, a prompt as soon as the
+    app is open. It asks for the effect strength right now (1–10) and a note on how you feel, and
+    lets you set when the next reminder comes — or say that no more should come.
+  - **Server:** new table `effect_checkins` and routes under `/api/effect-checkins` (create, list,
+    due, answer with optional follow-up, cancel). Pending check-ins are listed on the Today tab
+    and can be answered early or discarded.
+  - **Android:** native plugin `EffectCheckins` (alarm per pending reminder, notification permission)
+    and the deep link `mediary://checkin/<id>`.
+
 - **2027-01-01 — Fast-Widgets: one press, one entry**:
   - **What:** a second 1×1 widget type, "meDiary Fast". When placing it you pick the substance and
     set the dose (prefilled from DEFAULTS.md; empty = the server's default dose). Every press logs

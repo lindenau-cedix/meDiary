@@ -91,4 +91,14 @@ export const quickEntry = {
   'quickEntry.toast.batchEmptyDetail':
     'Für diesen Slot ist im aktuellen Plan nichts hinterlegt.',
   'quickEntry.toast.failed': 'Eintrag fehlgeschlagen',
+
+  // ── Wirkungs-Check (Erinnerung nach dem Eintrag) ──
+  'quickEntry.effectCheckin.label': 'Wirkung später abfragen',
+  'quickEntry.effectCheckin.timeAria': 'Zeitpunkt der Erinnerung',
+  'quickEntry.effectCheckin.hint': 'Benachrichtigung um {time} Uhr: Wirkungsstärke und Befinden.',
+  'quickEntry.effectCheckin.scheduled': 'Erinnerung geplant',
+  'quickEntry.effectCheckin.scheduledDetail': 'um {time} Uhr',
+  'quickEntry.effectCheckin.failed': 'Erinnerung konnte nicht geplant werden',
+  'quickEntry.effectCheckin.pendingTitle': 'Anstehende Wirkungs-Checks',
+  'quickEntry.effectCheckin.cancelAria': 'Erinnerung verwerfen',
 } as const;

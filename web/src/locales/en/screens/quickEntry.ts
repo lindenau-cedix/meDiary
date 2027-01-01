@@ -89,4 +89,14 @@ export const quickEntry = {
   'quickEntry.toast.batchEmptyDetail':
     'No entries are scheduled for this slot in the current plan.',
   'quickEntry.toast.failed': 'Entry failed',
+
+  // ── effect check-in (reminder after the entry) ──
+  'quickEntry.effectCheckin.label': 'Ask about the effect later',
+  'quickEntry.effectCheckin.timeAria': 'Time of the reminder',
+  'quickEntry.effectCheckin.hint': 'Notification at {time}: effect strength and how you feel.',
+  'quickEntry.effectCheckin.scheduled': 'Reminder scheduled',
+  'quickEntry.effectCheckin.scheduledDetail': 'at {time}',
+  'quickEntry.effectCheckin.failed': 'The reminder could not be scheduled',
+  'quickEntry.effectCheckin.pendingTitle': 'Pending effect check-ins',
+  'quickEntry.effectCheckin.cancelAria': 'Discard the reminder',
 } as const;

@@ -2,6 +2,7 @@ package app.mediary
 
 import android.os.Bundle
 import app.mediary.bridge.AccessAuthPlugin
+import app.mediary.bridge.EffectCheckinsPlugin
 import app.mediary.bridge.MediaryHttpPlugin
 import app.mediary.bridge.WidgetBridgePlugin
 import com.getcapacitor.BridgeActivity
@@ -19,6 +20,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(WidgetBridgePlugin::class.java)
         registerPlugin(AccessAuthPlugin::class.java)
         registerPlugin(MediaryHttpPlugin::class.java)
+        registerPlugin(EffectCheckinsPlugin::class.java)
         super.onCreate(savedInstanceState)
     }
 }

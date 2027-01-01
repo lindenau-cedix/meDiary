@@ -59,4 +59,22 @@ export const components = {
   'components.assessmentSheet.legacyHeading': 'Legacy scales (archive)',
   'components.assessmentSheet.legacyHint':
     'These 11 scales are no longer collected. The values of this day are kept.',
+
+  // ── EffectCheckinSheet (effect check-in) ──
+  'components.effectCheckin.title': 'Effect check-in',
+  'components.effectCheckin.takenAtSuffix': 'taken',
+  'components.effectCheckin.prompt': 'How strong is the effect right now?',
+  'components.effectCheckin.strengthLabel': 'Effect strength',
+  'components.effectCheckin.strengthLow': '1 = none',
+  'components.effectCheckin.strengthHigh': '10 = very strong',
+  'components.effectCheckin.noteLabel': 'What do you feel?',
+  'components.effectCheckin.notePlaceholder': 'Note on how you feel (optional) …',
+  'components.effectCheckin.nextLabel': 'Next reminder',
+  'components.effectCheckin.nextNone': 'No more',
+  'components.effectCheckin.nextLater': 'Ask again later',
+  'components.effectCheckin.inMinutes': 'in {minutes} min',
+  'components.effectCheckin.later': 'Later',
+  'components.effectCheckin.savedToast': 'Effect check-in saved',
+  'components.effectCheckin.nextToast': 'Next reminder at {time}',
+  'components.effectCheckin.failedToast': 'Saving failed',
 } as const;

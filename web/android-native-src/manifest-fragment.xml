@@ -39,7 +39,16 @@
         <provider .../>
       </application>
 -->
+<manifest-additions>
+    <!-- install.sh also adds this above <application>: effect check-in notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest-additions>
+
 <widget-entries>
+    <!-- Alarm of a due effect check-in; shows the notification. -->
+    <receiver
+        android:name="app.mediary.checkin.EffectCheckinAlarmReceiver"
+        android:exported="false" />
     <!-- Started by the system when a widget is placed: picks the substance. -->
     <activity
         android:name="app.mediary.widget.SampleWidgetConfigActivity"

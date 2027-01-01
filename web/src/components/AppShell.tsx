@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BottomNav } from './BottomNav';
+import { EffectCheckinWatcher } from './EffectCheckinWatcher';
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -22,6 +23,7 @@ export function AppShell() {
         </div>
       </main>
       <BottomNav />
+      <EffectCheckinWatcher />
     </div>
   );
 }

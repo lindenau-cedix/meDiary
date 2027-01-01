@@ -42,6 +42,28 @@ CREATE TABLE IF NOT EXISTS intakes (
 );
 CREATE INDEX IF NOT EXISTS idx_intakes_taken_at ON intakes(taken_at);
 
+-- Wirkungs-Check-ins: eine Erinnerung an eine Einnahme, die zu einem
+-- Zeitpunkt nach der Einnahme nach der Wirkungsstärke (1–10) und dem
+-- Befinden fragt. Aus der Antwort kann eine weitere Erinnerung folgen
+-- (parent_id zeigt auf die beantwortete).
+CREATE TABLE IF NOT EXISTS effect_checkins (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  intake_id      INTEGER,
+  parent_id      INTEGER,
+  substance_id   INTEGER,
+  substance_name TEXT    NOT NULL,
+  amount         TEXT,
+  taken_at       TEXT    NOT NULL,
+  due_at         TEXT    NOT NULL,
+  status         TEXT    NOT NULL DEFAULT 'pending',
+  strength       INTEGER,
+  note           TEXT,
+  answered_at    TEXT,
+  created_at     TEXT    NOT NULL,
+  FOREIGN KEY (intake_id) REFERENCES intakes(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_effect_checkins_status_due ON effect_checkins(status, due_at);
+
 CREATE TABLE IF NOT EXISTS plan_versions (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT    NOT NULL,
@@ -298,6 +320,23 @@ export interface IntakeRow {
   created_at: string;
   /** Batch-/Herkunftsmarker (Import, Begleitsubstanz, Konsole) — per Migration ergänzt. */
   source_event_id: string | null;
+}
+
+export interface EffectCheckinRow {
+  id: number;
+  intake_id: number | null;
+  parent_id: number | null;
+  substance_id: number | null;
+  substance_name: string;
+  amount: string | null;
+  taken_at: string;
+  due_at: string;
+  /** pending | answered | cancelled */
+  status: string;
+  strength: number | null;
+  note: string | null;
+  answered_at: string | null;
+  created_at: string;
 }
 
 export interface PlanVersionRow {

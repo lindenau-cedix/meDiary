@@ -46,12 +46,14 @@ fi
 WIDGET_SRC="$HERE/app/src/main/java/app/mediary/widget"
 BRIDGE_SRC="$HERE/app/src/main/java/app/mediary/bridge"
 AUTH_SRC="$HERE/app/src/main/java/app/mediary/auth"
+CHECKIN_SRC="$HERE/app/src/main/java/app/mediary/checkin"
 DST="$ANDROID_MAIN/java/app/mediary"
 
-mkdir -p "$DST/widget" "$DST/bridge" "$DST/auth"
+mkdir -p "$DST/widget" "$DST/bridge" "$DST/auth" "$DST/checkin"
 cp "$WIDGET_SRC"/*.kt "$DST/widget/"
 cp "$BRIDGE_SRC"/*.kt "$DST/bridge/"
 cp "$AUTH_SRC"/*.kt "$DST/auth/"
+cp "$CHECKIN_SRC"/*.kt "$DST/checkin/"
 # The first version sent the intake straight from a broadcast receiver;
 # the dialog replaced it.
 rm -f "$DST/widget/SampleSendReceiver.kt"
@@ -86,7 +88,7 @@ src, dst, tag = sys.argv[1], sys.argv[2], sys.argv[3]
 src_doc = pathlib.Path(src).read_text(encoding="utf-8")
 dst_path = pathlib.Path(dst)
 dst_doc = dst_path.read_text(encoding="utf-8") if dst_path.exists() else "<resources>\n</resources>\n"
-pattern = re.compile(r'[ \t]*<%s\s+name="(widget_[^"]+)"[^>]*>.*?</%s>[ \t]*\n?' % (tag, tag), re.S)
+pattern = re.compile(r'[ \t]*<%s\s+name="((?:widget|checkin)_[^"]+)"[^>]*>.*?</%s>[ \t]*\n?' % (tag, tag), re.S)
 # Drop whatever widget_* entries the destination has (ours or from an
 # earlier version), then add the current ones — so values stay in sync.
 dst_doc = pattern.sub("", dst_doc)
@@ -143,6 +145,13 @@ entries = [
 """,
     ),
     (
+        "app.mediary.checkin.EffectCheckinAlarmReceiver",
+        """    <receiver
+        android:name="app.mediary.checkin.EffectCheckinAlarmReceiver"
+        android:exported="false" />
+""",
+    ),
+    (
         "app.mediary.widget.FastWidgetConfigActivity",
         """    <activity
         android:name="app.mediary.widget.FastWidgetConfigActivity"
@@ -188,6 +197,16 @@ for marker, block in entries:
         indented = "".join(("    " + line if line.strip() else line) + "\n" for line in block.splitlines())
         doc = re.sub(r"\n[ \t]*</application>", "\n" + indented + "    </application>", doc, count=1)
         changed = True
+
+# Effect check-in notifications (Android 13+ asks for the permission at runtime).
+if 'android.permission.POST_NOTIFICATIONS' not in doc:
+    doc = re.sub(
+        r"\n([ \t]*)<application\b",
+        '\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n\\1<application',
+        doc,
+        count=1,
+    )
+    changed = True
 
 # The Cloudflare Access browser sign-in comes back through this deep link.
 DEEP_LINK = '''        <intent-filter>
@@ -274,7 +293,7 @@ PYEOF
 
 # --- 6. Unit tests ----------------------------------------------------
 
-for name in widget auth; do
+for name in widget auth checkin; do
   test_src="$HERE/app/src/test/java/app/mediary/$name"
   [ -d "$test_src" ] || continue
   test_dst="$ANDROID/app/src/test/java/app/mediary/$name"

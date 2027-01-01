@@ -7,6 +7,12 @@
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Status |
+| `GET` | `/api/effect-checkins?status=pending\|answered\|cancelled\|all` | Effect check-ins (default `pending`), ordered by `dueAt` |
+| `GET` | `/api/effect-checkins/due` | Pending check-ins whose `dueAt` has passed (`{ checkins, now }`) |
+| `GET` | `/api/effect-checkins/:id` | One check-in |
+| `POST` | `/api/effect-checkins` | `{ substanceName, dueAt, intakeId?, substanceId?, amount?, takenAt? }` → `201 { checkin }`; `dueAt` is a local date/time |
+| `POST` | `/api/effect-checkins/:id/answer` | `{ strength: 1–10, note?, nextDueAt? }` → `{ checkin, next }`; `nextDueAt` schedules the following reminder (with `parentId`), omitted/`null` ends the series; `409` when it is not pending |
+| `DELETE` | `/api/effect-checkins/:id` | Discards a pending check-in (`204`) |
 | `GET` | `/api/auth/access/handoff?state=` | Cloudflare Access login handoff for the Android app: reads the Access JWT the edge attached (`Cf-Access-Jwt-Assertion` header or `CF_Authorization` cookie) and redirects to `mediary://access-callback?token=…&exp=…&email=…&state=…`; `400` for a malformed token or state, `401` without an Access session. The route only returns the caller's own token, so it does not verify the signature again |
 | `GET` | `/api/metrics` | 11 daily scales |
 | `GET/POST` | `/api/substances` | List/create substances |

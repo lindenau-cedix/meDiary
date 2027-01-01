@@ -1,6 +1,7 @@
 import type {
   SubstanceRow,
   IntakeRow,
+  EffectCheckinRow,
   PlanVersionRow,
   PlanItemRow,
   AssessmentRow,
@@ -27,6 +28,24 @@ export function serializeSubstance(r: SubstanceRow) {
     sortOrder: r.sort_order,
     archived: !!r.archived_at,
     archivedAt: r.archived_at,
+    createdAt: r.created_at,
+  };
+}
+
+export function serializeEffectCheckin(r: EffectCheckinRow) {
+  return {
+    id: r.id,
+    intakeId: r.intake_id,
+    parentId: r.parent_id,
+    substanceId: r.substance_id,
+    substanceName: r.substance_name,
+    amount: r.amount,
+    takenAt: r.taken_at,
+    dueAt: r.due_at,
+    status: r.status,
+    strength: r.strength,
+    note: r.note,
+    answeredAt: r.answered_at,
     createdAt: r.created_at,
   };
 }

@@ -40,4 +40,9 @@
     <string name="widget_fast_config_title">Fast widget</string>
     <string name="widget_fast_config_dose_hint">Dose per press</string>
     <string name="widget_fast_config_hint">Every press logs this dose right now — no dialog. Leave empty to use the dose from DEFAULTS.md.</string>
+
+    <string name="checkin_channel_name">Effect check-ins</string>
+    <string name="checkin_channel_description">Reminders that ask how strong the effect of an entry is.</string>
+    <string name="checkin_notification_title">Effect of %1$s?</string>
+    <string name="checkin_notification_text">How strong is the effect right now? Tap to answer.</string>
 </resources>

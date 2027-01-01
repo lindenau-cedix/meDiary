@@ -88,6 +88,15 @@
   rows and stay untouched — they keep `source_event_id = auto:<day>:<slot>`
   (`autoPlan: true`), so Settings → "Hide automatic plan entries" still
   applies to them, and the ledger table `plan_auto_entries` is kept as it was.
+- **Effect check-ins** (`effect_checkins`, `server/src/routes/effect_checkins.ts`):
+  a reminder tied to an entry that asks, at `due_at`, how strong the effect is
+  right now (1–10) and how it feels. `POST /:id/answer` stores strength and
+  note and can create the next reminder (`parent_id` points at the answered
+  one) or end the series. Times are local wall-clock like everywhere else. The
+  Android app schedules a local notification per pending reminder (native
+  plugin `EffectCheckins`); a tap opens `mediary://checkin/<id>` and the web
+  app shows the questions. In the browser the prompt appears as soon as the
+  app is open and a reminder is due.
 - **Effective date `effective_from`** (`plan_versions`, `YYYY-MM-DD` or
   `YYYY-MM-DDTHH:mm`): plan changes can be recorded **retroactively** ("for X
   days now Y has been different") or **in the future** ("in X days Y becomes

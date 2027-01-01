@@ -61,4 +61,22 @@ export const components = {
   'components.assessmentSheet.legacyHeading': 'Alte Skalen (Archiv)',
   'components.assessmentSheet.legacyHint':
     'Diese 11 Skalen werden nicht mehr erhoben. Die Werte dieses Tages bleiben erhalten.',
+
+  // ── EffectCheckinSheet (Wirkungs-Check-in) ──
+  'components.effectCheckin.title': 'Wirkungs-Check',
+  'components.effectCheckin.takenAtSuffix': 'Uhr eingenommen',
+  'components.effectCheckin.prompt': 'Wie stark ist die Wirkung im Moment?',
+  'components.effectCheckin.strengthLabel': 'Wirkungsstärke',
+  'components.effectCheckin.strengthLow': '1 = keine',
+  'components.effectCheckin.strengthHigh': '10 = sehr stark',
+  'components.effectCheckin.noteLabel': 'Was fühlst du?',
+  'components.effectCheckin.notePlaceholder': 'Notiz zum Befinden (optional) …',
+  'components.effectCheckin.nextLabel': 'Nächste Erinnerung',
+  'components.effectCheckin.nextNone': 'Keine weitere',
+  'components.effectCheckin.nextLater': 'Später nochmal',
+  'components.effectCheckin.inMinutes': 'in {minutes} Min.',
+  'components.effectCheckin.later': 'Später',
+  'components.effectCheckin.savedToast': 'Wirkungs-Check gespeichert',
+  'components.effectCheckin.nextToast': 'Nächste Erinnerung um {time} Uhr',
+  'components.effectCheckin.failedToast': 'Speichern fehlgeschlagen',
 } as const;

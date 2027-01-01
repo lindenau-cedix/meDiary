@@ -27,6 +27,11 @@ Widget-Klassen müssen in `web/android/app/src/main/` ergänzt werden,
 | `app/src/main/java/app/mediary/widget/FastWidgetConfigActivity.kt` | Konfiguration: Substanz + Dosis pro Klick |
 | `app/src/main/java/app/mediary/widget/FastWidgetPrefs.kt` | Bindungen der Fast-Widgets (`mediary_fast_widgets`) |
 | `app/src/main/java/app/mediary/bridge/WidgetBridgePlugin.kt` | Capacitor-Plugin, das die API-URL aus dem WebView in die Prefs spiegelt |
+| `app/src/main/java/app/mediary/bridge/EffectCheckinsPlugin.kt` | Capacitor-Plugin `EffectCheckins`: Alarme der Wirkungs-Checks, Benachrichtigungs-Berechtigung |
+| `app/src/main/java/app/mediary/checkin/EffectCheckinSchedule.kt` | Reine Logik: wann ein `dueAt` (lokale Wanduhrzeit) fällig ist |
+| `app/src/main/java/app/mediary/checkin/EffectCheckinScheduler.kt` | Ein Alarm pro offener Erinnerung (`setAndAllowWhileIdle`), Aufräumen per `sync` |
+| `app/src/main/java/app/mediary/checkin/EffectCheckinAlarmReceiver.kt` | Alarm → Benachrichtigung |
+| `app/src/main/java/app/mediary/checkin/EffectCheckinNotifier.kt` | Benachrichtigung mit Deep-Link `mediary://checkin/<id>` |
 | `app/src/test/java/app/mediary/widget/IntakeDraftTest.kt` | JVM-Unit-Tests für `IntakeDraft` |
 | `app/src/main/res/xml/sample_widget_info.xml` | AppWidgetProvider-Metadaten (1×1, Konfig-Activity) |
 | `app/src/main/res/layout/widget_sample.xml` | RemoteViews-Layout (Substanzname + Dosis) |
@@ -104,6 +109,21 @@ einen Toast und die Kachel merkt sich die Uhrzeit des letzten Klicks
 normale und in der App wie jede andere sichtbar. Datum/Uhrzeit lassen sich
 bei Fast-Widgets nachträglich nur in der App ändern — für einen anderen
 Zeitpunkt oder eine andere Dosis gibt es die Dialog-Widgets.
+
+## Wirkungs-Checks (Benachrichtigungen)
+
+Beim Erfassen einer Einnahme kann die App eine Erinnerung planen („Wirkung
+später abfragen"). Die offenen Erinnerungen holt die Web-App vom Server
+(`GET /api/effect-checkins?status=pending`) und übergibt sie an das native
+Plugin `EffectCheckins` (`sync`): pro Erinnerung ein Alarm
+(`EffectCheckinScheduler`, `setAndAllowWhileIdle`), der zur Zeit die
+Benachrichtigung zeigt (`EffectCheckinNotifier`). Ein Tipp öffnet die App mit
+`mediary://checkin/<id>`; das Capacitor-`App`-Plugin meldet das als
+`appUrlOpen`, und die Web-App zeigt den Fragenbogen (`EffectCheckinSheet`).
+Ab Android 13 fragt `requestPermission()` nach der
+Benachrichtigungs-Berechtigung; ohne sie erscheint die Erinnerung nur in der
+App. `dueAt` ist lokale Wanduhrzeit; die Umrechnung steht in
+`EffectCheckinSchedule` (Unit-Tests).
 
 ## JS-Bridge
 

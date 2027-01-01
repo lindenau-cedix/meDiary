@@ -33,4 +33,9 @@
     <string name="widget_fast_config_title">Fast-Widget</string>
     <string name="widget_fast_config_dose_hint">Dosis pro Klick</string>
     <string name="widget_fast_config_hint">Jeder Klick protokolliert diese Dosis sofort — ohne Dialog. Leer lassen, um die Dosis aus DEFAULTS.md zu verwenden.</string>
+
+    <string name="checkin_channel_name">Wirkungs-Checks</string>
+    <string name="checkin_channel_description">Erinnerungen, die nach der Wirkungsstärke einer Einnahme fragen.</string>
+    <string name="checkin_notification_title">Wirkung von %1$s?</string>
+    <string name="checkin_notification_text">Wie stark ist die Wirkung im Moment? Tippen zum Antworten.</string>
 </resources>
