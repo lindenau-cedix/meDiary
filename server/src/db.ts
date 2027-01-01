@@ -196,11 +196,11 @@ CREATE TABLE IF NOT EXISTS substance_profiles (
   updated_at     TEXT NOT NULL
 );
 
--- Automatisch erzeugte Plan-Einnahmen (siehe lib/plan_auto.ts): genau EIN
--- Eintrag pro (Tag, Slot, Substanz). Der Ledger ist die Idempotenz-Grundlage:
--- ein automatisch angelegter Eintrag wird NIE erneut erzeugt — auch nicht,
--- wenn der Nutzer ihn danach bearbeitet oder löscht. Die Einnahme selbst ist
--- eine ganz normale Zeile in \`intakes\` und bleibt damit frei editierbar.
+-- Ledger der früheren automatischen Plan-Einnahmen (bis 2027-01-01 von
+-- lib/plan_auto.ts gepflegt): genau EIN Eintrag pro (Tag, Slot, Substanz).
+-- Die Funktion ist entfernt — es wird nichts mehr eingetragen. Tabelle und
+-- Zeilen bleiben erhalten, damit die damals erzeugten Einnahmen
+-- nachvollziehbar bleiben; die Einnahmen selbst sind normale \`intakes\`-Zeilen.
 --   intake_id  Zeiger auf die erzeugte Einnahme (NULL, wenn sie gelöscht wurde)
 CREATE TABLE IF NOT EXISTS plan_auto_entries (
   day           TEXT    NOT NULL,

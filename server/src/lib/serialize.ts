@@ -45,7 +45,7 @@ export function serializeIntake(r: IntakeRow) {
     createdAt: r.created_at,
     /** Herkunftsmarker (z. B. `auto:2026-12-22:morning`). */
     sourceEventId: r.source_event_id,
-    /** true = automatisch aus dem Plan erzeugt (lib/plan_auto.ts). */
+    /** true = früher automatisch aus dem Plan erzeugt (source_event_id beginnt mit "auto:"). */
     autoPlan: !!r.source_event_id && r.source_event_id.startsWith('auto:'),
   };
 }

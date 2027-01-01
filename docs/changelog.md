@@ -6,6 +6,16 @@
 
 ## Recent Changes (newest first)
 
+- **2027-01-01 — Automatic plan entries removed; plan entries are logged by hand again**:
+  - **Why:** the user wants to log every plan entry themselves.
+  - **Removed:** `server/src/lib/plan_auto.ts` (scheduler + generator), its start in
+    `server/src/index.ts`, the resync after `PUT /api/plan` (response field `resync`) and
+    `POST /api/plan/resync`. The env variables `PLAN_AUTO_*` no longer have any effect.
+  - **Kept:** every entry that was created automatically is a normal `intakes` row and stays
+    (editable, deletable). Those rows keep `source_event_id = auto:<day>:<slot>` (`autoPlan: true`),
+    so the "Hide automatic plan entries" switch still applies to them; the ledger table
+    `plan_auto_entries` is left as it is.
+
 - **2026-12-31 — Plan screen: one line per time of day**:
   - **Why:** the plan listed one card per substance with the five times as small columns; reading it
     by time ("what do I take in the morning?") meant scanning every card.

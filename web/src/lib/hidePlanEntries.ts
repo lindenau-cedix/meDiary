@@ -4,10 +4,10 @@ import type { Intake } from './types';
 /**
  * "Hide automatic plan entries" preference (Settings).
  *
- * Intakes that the server creates automatically from the medication plan
- * (`autoPlan: true`, see `server/src/lib/plan_auto.ts`) stay in the database
- * and remain editable — this switch only hides them from the Today and
- * History lists. Stored per device in localStorage, same pattern as the
+ * Intakes the server used to create automatically from the medication plan
+ * (`autoPlan: true`; the feature was removed on 2027-01-01) stay in the
+ * database and remain editable — this switch only hides them from the Today
+ * and History lists. Stored per device in localStorage, same pattern as the
  * theme (`mediary.theme`) and the sort mode.
  */
 const KEY = 'mediary.hidePlanEntries';
@@ -49,7 +49,7 @@ export function useHidePlanEntries(): [boolean, (v: boolean) => void] {
   return [value, setHidePlanEntries];
 }
 
-/** Drops automatically created plan entries when the preference is on. */
+/** Drops the plan entries created automatically in the past when the preference is on. */
 export function visibleIntakes(items: Intake[], hide: boolean): Intake[] {
   return hide ? items.filter((i) => !i.autoPlan) : items;
 }
